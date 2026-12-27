@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3단계 영단어 점검·퀴즈</title>
+  <style>
+    :root {
+      --bg: #fffaf5;
+      --card: #ffffff;
+      --text: #3d3135;
+      --muted: #7f6d73;
+      --primary: #ec4899;
+      --primary-hover: #db2777;
+      --border: #f3dce4;
+      --ok: #16a34a;
+      --ok-bg: #dcfce7;
+      --bad: #e11d48;
+      --bad-bg: #ffe4e6;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(#ffe0e9 1.8px, transparent 1.8px),
+        radial-gradient(#d8f3ff 1.8px, transparent 1.8px);
+      background-size: 36px 36px;
+      background-position: 0 0, 18px 18px;
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 880px; margin: 0 auto; padding: 24px 16px 64px; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 20px;
+    }
+    h1 { margin: 0; font-size: 1.55rem; letter-spacing: -0.02em; color: #5c3d46; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+    .card {
+      background: var(--card); border: 2px solid var(--border); border-radius: 18px;
+      padding: 20px; box-shadow: 0 6px 18px rgba(236, 72, 153, 0.08); margin-bottom: 16px;
+    }
+    .tabs { display: flex; gap: 8px; }
+    .btn {
+      border: 1.5px solid var(--border); background: #fff; color: var(--text);
+      padding: 9px 14px; border-radius: 12px; font-size: 0.92rem; font-weight: 700;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .btn:hover { background: #fff5f8; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger { color: var(--bad); border-color: #fecdd3; background: #fff; }
+    .btn-danger:hover { background: var(--bad-bg); }
+    .btn-warn { color: #b45309; border-color: #fde68a; background: #fffbeb; }
+    .btn-warn:hover { background: #fef3c7; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .mascot-wrap {
+      display: flex; align-items: center; justify-content: center;
+      gap: 12px; margin: 10px 0 14px;
+    }
+    .mascot-svg {
+      width: 72px; height: 72px; flex-shrink: 0;
+      animation: mascotFloat 2.4s ease-in-out infinite;
+    }
+    .mascot-happy { animation: mascotJump 0.5s ease-in-out 2; }
+    .mascot-sad { animation: mascotShake 0.45s ease-in-out 2; }
+    .mascot-bubble {
+      background: #fff; border: 2px solid #ffd6e0; border-radius: 18px;
+      padding: 8px 14px; font-size: 0.92rem; font-weight: 700; color: #5c4b51;
+      box-shadow: 0 3px 0 #ffe5ec;
+    }
+    @keyframes mascotFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    @keyframes mascotJump {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-10px) scale(1.06); }
+    }
+    @keyframes mascotShake {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-6deg); }
+      75% { transform: rotate(6deg); }
+    }
+    .level-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px; margin: 12px 0 18px;
+    }
+    .level-card {
+      border: 2px solid var(--border); border-radius: 14px; padding: 14px;
+      cursor: pointer; background: #fff; transition: all 0.15s;
+    }
+    .level-card.active { border-color: var(--primary); background: #fdf2f8; }
+    .level-card .badge {
+      display: inline-block; font-size: 0.75rem; font-weight: 700; padding: 2px 8px;
+      border-radius: 999px; background: #fce7f3; color: #9d174d; margin-bottom: 6px;
+    }
+    .level-card.active .badge { background: var(--primary); color: #fff; }
+    .level-title { font-weight: 700; font-size: 1rem; margin-bottom: 4px; }
+    .level-desc { font-size: 0.83rem; color: var(--muted); }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+    label { font-size: 0.9rem; font-weight: 600; }
+    input[type="number"], select {
+      padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 10px;
+      font-size: 0.92rem; background: #fff; color: var(--text);
+    }
+    input[type="number"] { width: 90px; }
+    .status-bar {
+      font-size: 0.85rem; padding: 8px 12px; border-radius: 10px;
+      margin-top: 12px; background: #fdf2f8; color: #831843;
+    }
+    .status-bar.ok { background: var(--ok-bg); color: #166534; }
+    .status-bar.warn { background: var(--warn-bg); color: #92400e; }
+    .progress-wrap {
+      background: #fce7f3; height: 10px; border-radius: 999px;
+      overflow: hidden; margin: 10px 0 16px;
+    }
+    .progress-bar { background: var(--primary); height: 100%; width: 0%; transition: width 0.2s; }
+    .q-type-badge {
+      display: inline-block; font-size: 0.78rem; font-weight: 700; padding: 3px 10px;
+      border-radius: 999px; background: #e0f2fe; color: #0369a1; margin-bottom: 8px;
+    }
+    .question-box { text-align: center; margin: 8px 0 14px; }
+    .question-word {
+      font-size: 2rem; font-weight: 800; letter-spacing: -0.02em;
+      display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+    }
+    .question-sentence {
+      font-size: 1.25rem; font-weight: 700; background: #fff5f8; border: 1.5px solid var(--border);
+      padding: 16px; border-radius: 14px; margin: 8px auto 6px; max-width: 680px;
+    }
+    .question-sub { text-align: center; color: var(--muted); font-size: 0.88rem; margin-bottom: 14px; }
+    .choices { display: grid; gap: 10px; }
+    .choice {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 16px; border: 2px solid var(--border); border-radius: 14px;
+      background: #fff; cursor: pointer; font-size: 1rem; text-align: left; transition: all 0.12s;
+    }
+    .choice:hover { border-color: #f9a8d4; background: #fff5f8; }
+    .choice.selected { border-color: var(--primary); background: #fdf2f8; font-weight: 700; }
+    .choice-left { display: flex; align-items: center; gap: 12px; }
+    .choice-num {
+      width: 26px; height: 26px; border-radius: 50%; background: #fce7f3; color: #9d174d;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.85rem; font-weight: 700; flex-shrink: 0;
+    }
+    .choice.selected .choice-num { background: var(--primary); color: #fff; }
+    .tts-btn {
+      background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;
+      padding: 3px 9px; border-radius: 8px; font-size: 0.82rem; font-weight: 700;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .tts-btn:hover { background: #bae6fd; }
+    .quiz-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; gap: 10px; }
+    .score-hero {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; padding-bottom: 14px; border-bottom: 2px dashed var(--border); margin-bottom: 16px;
+    }
+    .score-big { font-size: 2rem; font-weight: 800; color: var(--primary); }
+    .review-item { border: 1.5px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; background: #fff; }
+    .review-item.correct { border-left: 5px solid var(--ok); }
+    .review-item.wrong { border-left: 5px solid var(--bad); }
+    .review-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .tag { font-size: 0.78rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+    .tag-ok { background: var(--ok-bg); color: #166534; }
+    .tag-bad { background: var(--bad-bg); color: #991b1b; }
+    .tag-day { background: #e0f2fe; color: #0369a1; }
+    .tag-partial { background: var(--warn-bg); color: #92400e; }
+    .example-box {
+      background: #fff5f8; border-radius: 10px; padding: 8px 10px;
+      margin: 8px 0; font-size: 0.88rem;
+    }
+    .opt-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.88rem; }
+    .opt-table th, .opt-table td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+    .opt-table th { background: #fff5f8; }
+    .opt-table tr.is-answer { background: #f0fdf4; font-weight: 600; }
+    .opt-table tr.is-picked-wrong { background: #fff1f2; }
+    .history-item {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; padding: 12px; border: 1.5px solid var(--border);
+      border-radius: 12px; margin-bottom: 10px; background: #fff;
+    }
+    .hidden { display: none !important; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(61, 49, 53, 0.45);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1000;
+    }
+    .modal-box {
+      background: #fff; border: 2px solid var(--border); border-radius: 18px; padding: 22px; max-width: 420px; width: 100%;
+      box-shadow: 0 12px 32px rgba(61, 49, 53, 0.2);
+    }
+    .modal-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>3단계 영단어 점검·퀴즈</h1>
+        <div class="sub">초등 5~6학년 (432단어 내장 + JSON 연동) · 중학 기본 · 중학 완성</div>
+      </div>
+      <div class="tabs">
+        <button class="btn" id="btnNavSetup">문제 설정</button>
+        <button class="btn" id="btnNavHistory">결과 기록 (<span id="historyCount">0</span>)</button>
+      </div>
+    </header>
+
+    <section id="viewSetup" class="card">
+      <div class="mascot-wrap" id="setupMascot"></div>
+      <h2 style="margin:0 0 6px;font-size:1.15rem;">1. 단계 선택</h2>
+      <div class="level-grid" id="levelGrid"></div>
+
+      <h2 style="margin:14px 0 6px;font-size:1.15rem;">2. 출제 단원(Day) 범위 선택</h2>
+      <div class="row">
+        <label for="startDay">시작 단원:</label>
+        <input type="number" id="startDay" min="1" max="36" value="1" />
+        <span>~</span>
+        <label for="endDay">끝 단원:</label>
+        <input type="number" id="endDay" min="1" max="36" value="36" />
+        <label style="margin-left:8px;font-weight:500;">
+          <input type="checkbox" id="chkAutoFill" checked />
+          범위 내 단어 부족 시 같은 단계에서 자동 보충
+        </label>
+      </div>
+
+      <h2 style="margin:14px 0 6px;font-size:1.15rem;">3. 문제 스타일 선택</h2>
+      <div class="row">
+        <select id="quizStyle" style="min-width:260px;">
+          <option value="mixed">혼합 출제 (영→한 + 한→영 + 문장 빈칸)</option>
+          <option value="en_to_ko">영단어 → 뜻 찾기</option>
+          <option value="ko_to_en">뜻 → 영단어 찾기</option>
+          <option value="fill_blank">문장 빈칸 채우기</option>
+        </select>
+        <span style="font-size:0.86rem;color:var(--muted);">총 <strong>20문제</strong> · '다음 문제' 클릭 시 답안 최종 확정</span>
+      </div>
+
+      <div id="loadStatus" class="status-bar">단어장을 준비하는 중...</div>
+
+      <div class="row" style="margin-top:18px;">
+        <button class="btn btn-primary" id="btnStartQuiz">20문제 출제 시작</button>
+        <label class="btn" style="font-weight:600;">
+          로컬 JSON 직접 불러오기
+          <input type="file" id="fileImportJson" accept=".json" style="display:none;" />
+        </label>
+      </div>
+    </section>
+
+    <section id="viewQuiz" class="card hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.9rem;color:var(--muted);">
+        <span id="quizMeta"></span>
+        <span id="quizProgressText">1 / 20</span>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+
+      <div class="mascot-wrap" id="quizMascot"></div>
+
+      <div class="question-box">
+        <div class="q-type-badge" id="qTypeBadge">영단어 → 뜻</div>
+        <div id="qContent"></div>
+      </div>
+      <div class="question-sub">※ 보기를 선택한 뒤 <strong>다음 문제</strong> 또는 <strong>최종 제출</strong>을 눌러야 답이 확정됩니다.</div>
+
+      <div class="choices" id="choicesWrap"></div>
+
+      <div class="quiz-footer">
+        <button class="btn btn-warn" id="btnQuitQuiz">그만하기</button>
+        <button class="btn btn-primary" id="btnNextQuestion" disabled>다음 문제</button>
+      </div>
+    </section>
+
+    <section id="viewResult" class="card hidden">
+      <div class="mascot-wrap" id="resultMascot"></div>
+      <div class="score-hero">
+        <div>
+          <div style="font-size:0.92rem;font-weight:700;" id="resMeta"></div>
+          <div style="font-size:0.85rem;color:var(--muted);" id="resTime"></div>
+        </div>
+        <div class="score-big" id="resScore">0 / 20</div>
+      </div>
+      <div class="row" style="margin-bottom:14px;">
+        <button class="btn btn-primary" id="btnRetake">새 퀴즈 설정</button>
+        <button class="btn" id="btnResultToHistory">기록 목록 보기</button>
+      </div>
+      <div id="reviewList"></div>
+    </section>
+
+    <section id="viewHistory" class="card hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+        <h2 style="margin:0;font-size:1.15rem;">저장된 결과 기록</h2>
+        <button class="btn btn-danger" id="btnClearHistory">전체 기록 삭제</button>
+      </div>
+      <div id="historyList"></div>
+    </section>
+  </div>
+
+  <!-- 그만하기 확인 모달 -->
+  <div id="quitModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 style="margin:0 0 8px;">문제 풀이를 그만두시겠어요?</h3>
+      <p style="margin:0;font-size:0.9rem;color:var(--muted);">
+        저장하고 그만하기를 누르면 지금까지 푼 기준으로 결과 기록에 남습니다.
+      </p>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="btnQuitSave">저장하고 그만하기</button>
+        <button class="btn btn-danger" id="btnQuitDiscard">저장 안 하고 그만하기</button>
+        <button class="btn" id="btnQuitCancel">취소 (계속 풀기)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 알림/확인용 커스텀 메시지 모달 -->
+  <div id="noticeModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 style="margin:0 0 8px;" id="noticeTitle">알림</h3>
+      <p style="margin:0;font-size:0.92rem;color:var(--muted);" id="noticeMsg"></p>
+      <div class="modal-actions" id="noticeActions"></div>
+    </div>
+  </div>
+
+  <script>
+    const MASCOTS = {
+      idle: {
+        msg: "천천히 읽어볼까? 화이팅!",
+        svg: `
+          <svg class="mascot-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="28" cy="26" r="11" fill="#fff" stroke="#5c4b51" stroke-width="4"/>
+            <circle cx="72" cy="26" r="11" fill="#fff" stroke="#5c4b51" stroke-width="4"/>
+            <circle cx="28" cy="26" r="5" fill="#ffd6e0"/>
+            <circle cx="72" cy="26" r="5" fill="#ffd6e0"/>
+            <ellipse cx="50" cy="56" rx="34" ry="30" fill="#fff" stroke="#5c4b51" stroke-width="4"/>
+            <circle cx="38" cy="52" r="4" fill="#5c4b51"/>
+            <circle cx="62" cy="52" r="4" fill="#5c4b51"/>
+            <ellipse cx="29" cy="60" rx="6" ry="3.5" fill="#ffb3c6" opacity="0.8"/>
+            <ellipse cx="71" cy="60" rx="6" ry="3.5" fill="#ffb3c6" opacity="0.8"/>
+            <path d="M44 60 Q50 66 56 60" fill="none" stroke="#5c4b51" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>`
+      },
+      happy: {
+        msg: "우와! 정답이야! 완전 멋져!",
+        svg: `
+          <svg class="mascot-svg mascot-happy" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="36" cy="22" rx="7" ry="18" fill="#fff3b0" stroke="#5c4b51" stroke-width="4"/>
+            <ellipse cx="64" cy="22" rx="7" ry="18" fill="#fff3b0" stroke="#5c4b51" stroke-width="4"/>
+            <ellipse cx="50" cy="60" rx="33" ry="28" fill="#fff3b0" stroke="#5c4b51" stroke-width="4"/>
+            <path d="M34 54 Q39 48 44 54" fill="none" stroke="#5c4b51" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M56 54 Q61 48 66 54" fill="none" stroke="#5c4b51" stroke-width="3.5" stroke-linecap="round"/>
+            <ellipse cx="28" cy="62" rx="6" ry="3.5" fill="#ff9ebb" opacity="0.8"/>
+            <ellipse cx="72" cy="62" rx="6" ry="3.5" fill="#ff9ebb" opacity="0.8"/>
+            <path d="M43 62 Q50 71 57 62 Z" fill="#ff8fab" stroke="#5c4b51" stroke-width="2.5"/>
+            <text x="12" y="34" font-size="16">✨</text>
+            <text x="76" y="34" font-size="16">✨</text>
+          </svg>`
+      },
+      sad: {
+        msg: "괜찮아! 다시 한 번 눈도장 쾅!",
+        svg: `
+          <svg class="mascot-svg mascot-sad" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <path d="M22 42 L28 18 L44 34 Z" fill="#a2d2ff" stroke="#5c4b51" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M78 42 L72 18 L56 34 Z" fill="#a2d2ff" stroke="#5c4b51" stroke-width="4" stroke-linejoin="round"/>
+            <ellipse cx="50" cy="58" rx="33" ry="28" fill="#fff" stroke="#5c4b51" stroke-width="4"/>
+            <path d="M31 32 Q50 42 69 32 L64 29 Q50 36 36 29 Z" fill="#a2d2ff"/>
+            <circle cx="38" cy="56" r="4" fill="#5c4b51"/>
+            <circle cx="62" cy="56" r="4" fill="#5c4b51"/>
+            <ellipse cx="32" cy="63" rx="3" ry="4.5" fill="#8ecae6"/>
+            <ellipse cx="68" cy="63" rx="3" ry="4.5" fill="#8ecae6"/>
+            <path d="M44 68 Q50 63 56 68" fill="none" stroke="#5c4b51" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>`
+      }
+    };
+
+    function setMascot(elementId, state, customMsg) {
+      const el = document.getElementById(elementId);
+      if (!el || !MASCOTS[state]) return;
+      el.innerHTML = `${MASCOTS[state].svg}<div class="mascot-bubble">${customMsg || MASCOTS[state].msg}</div>`;
+    }
+
+    function showNotice(msg, title = "알림") {
+      const modal = $("noticeModal");
+      $("noticeTitle").textContent = title;
+      $("noticeMsg").textContent = msg;
+      const actions = $("noticeActions");
+      actions.innerHTML = "";
+      const okBtn = document.createElement("button");
+      okBtn.className = "btn btn-primary";
+      okBtn.textContent = "확인";
+      okBtn.onclick = () => modal.classList.add("hidden");
+      actions.appendChild(okBtn);
+      modal.classList.remove("hidden");
+    }
+
+    function showConfirm(msg, onYes, title = "확인") {
+      const modal = $("noticeModal");
+      $("noticeTitle").textContent = title;
+      $("noticeMsg").textContent = msg;
+      const actions = $("noticeActions");
+      actions.innerHTML = "";
+      const yesBtn = document.createElement("button");
+      yesBtn.className = "btn btn-danger";
+      yesBtn.textContent = "삭제";
+      yesBtn.onclick = () => { modal.classList.add("hidden"); onYes(); };
+      const noBtn = document.createElement("button");
+      noBtn.className = "btn";
+      noBtn.textContent = "취소";
+      noBtn.onclick = () => modal.classList.add("hidden");
+      actions.appendChild(yesBtn);
+      actions.appendChild(noBtn);
+      modal.classList.remove("hidden");
+    }
+
+    const LEVEL_CONFIG = {
+      elem_56: {
+        key: "elem_56", badge: "1단계", title: "초등 5~6학년 (중학대비)",
+        desc: "초등 고학년 필수 + 중학 입문 기초 (1~36강, 432단어)", file: "./elem_56.json"
+      },
+      mid_basic: {
+        key: "mid_basic", badge: "2단계", title: "중학 영단어 - 기본",
+        desc: "중학 교과서 기본 필수 어휘 (mid_basic.json 연동 가능)", file: "./mid_basic.json"
+      },
+      mid_adv: {
+        key: "mid_adv", badge: "3단계", title: "중학 영단어 - 완성",
+        desc: "중학 심화 + 고등 기초 어휘 (mid_adv.json 연동 가능)", file: "./mid_adv.json"
+      }
+    };
+
+    const EMBEDDED_WORDS = {
+      elem_56: [
+        {"id":"E001","day":1,"word":"judge","meaning":"판사; 판단하다","audit_status":"VERIFIED","homonym":false},{"id":"E002","day":1,"word":"peak","meaning":"꼭대기, 최고점","audit_status":"VERIFIED","homonym":false},{"id":"E003","day":1,"word":"hook","meaning":"갈고리","audit_status":"VERIFIED","homonym":false},{"id":"E004","day":1,"word":"dig","meaning":"파다","audit_status":"VERIFIED","homonym":false},{"id":"E005","day":1,"word":"tomb","meaning":"묘지","audit_status":"VERIFIED","homonym":false},{"id":"E006","day":1,"word":"soil","meaning":"흙, 땅","audit_status":"VERIFIED","homonym":false},{"id":"E007","day":1,"word":"separate","meaning":"분리하다","audit_status":"VERIFIED","homonym":false},{"id":"E008","day":1,"word":"grammar","meaning":"문법","audit_status":"VERIFIED","homonym":false},{"id":"E009","day":1,"word":"bud","meaning":"(식물의) 싹","audit_status":"VERIFIED","homonym":false},{"id":"E010","day":1,"word":"fairy","meaning":"요정","audit_status":"VERIFIED","homonym":false},{"id":"E011","day":1,"word":"chase","meaning":"쫓다, 추적하다","audit_status":"VERIFIED","homonym":false},{"id":"E012","day":1,"word":"bruise","meaning":"멍","audit_status":"VERIFIED","homonym":false},
+        {"id":"E013","day":2,"word":"jail","meaning":"교도소","audit_status":"VERIFIED","homonym":false},{"id":"E014","day":2,"word":"loosen","meaning":"느슨하게 하다, 풀다","audit_status":"VERIFIED","homonym":false},{"id":"E015","day":2,"word":"direction","meaning":"방향","audit_status":"VERIFIED","homonym":false},{"id":"E016","day":2,"word":"ax","meaning":"도끼","audit_status":"VERIFIED","homonym":false},{"id":"E017","day":2,"word":"string","meaning":"끈, 실","audit_status":"VERIFIED","homonym":false},{"id":"E018","day":2,"word":"slip","meaning":"미끄러지다","audit_status":"VERIFIED","homonym":false},{"id":"E019","day":2,"word":"lunar","meaning":"달의, 음력의","audit_status":"VERIFIED","homonym":false},{"id":"E020","day":2,"word":"beverage","meaning":"음료","audit_status":"VERIFIED","homonym":false},{"id":"E021","day":2,"word":"calm","meaning":"고요한, 평온한","audit_status":"VERIFIED","homonym":false},{"id":"E022","day":2,"word":"earn","meaning":"(돈을) 벌다","audit_status":"VERIFIED","homonym":false},{"id":"E023","day":2,"word":"chimney","meaning":"굴뚝","audit_status":"VERIFIED","homonym":false},{"id":"E024","day":2,"word":"palm","meaning":"손바닥","audit_status":"VERIFIED","homonym":false},
+        {"id":"E025","day":3,"word":"eager","meaning":"간절히 바라는, 열망하는","audit_status":"VERIFIED","homonym":false},{"id":"E026","day":3,"word":"equal","meaning":"같은, 동등한","audit_status":"VERIFIED","homonym":false},{"id":"E027","day":3,"word":"wrinkle","meaning":"주름","audit_status":"VERIFIED","homonym":false},{"id":"E028","day":3,"word":"tickle","meaning":"간지럽게 하다","audit_status":"VERIFIED","homonym":false},{"id":"E029","day":3,"word":"unique","meaning":"유일한, 독특한","audit_status":"VERIFIED","homonym":false},{"id":"E030","day":3,"word":"aware","meaning":"~을 알고 있는","audit_status":"VERIFIED","homonym":false},{"id":"E031","day":3,"word":"cottage","meaning":"오두막","audit_status":"VERIFIED","homonym":false},{"id":"E032","day":3,"word":"male","meaning":"남자, 수컷; 남자의","audit_status":"VERIFIED","homonym":false},{"id":"E033","day":3,"word":"female","meaning":"여성, 암컷; 여성의","audit_status":"VERIFIED","homonym":false},{"id":"E034","day":3,"word":"tune","meaning":"곡조, 멜로디","audit_status":"VERIFIED","homonym":false},{"id":"E035","day":3,"word":"examination","meaning":"시험 (=exam)","audit_status":"VERIFIED","homonym":false},{"id":"E036","day":3,"word":"amount","meaning":"양, 총액","audit_status":"VERIFIED","homonym":false},
+        {"id":"E037","day":4,"word":"freezing","meaning":"몹시 추운","audit_status":"VERIFIED","homonym":false},{"id":"E038","day":4,"word":"flame","meaning":"불꽃, 화염","audit_status":"VERIFIED","homonym":false},{"id":"E039","day":4,"word":"injure","meaning":"상처를 입히다","audit_status":"VERIFIED","homonym":false},{"id":"E040","day":4,"word":"global","meaning":"지구의, 세계적인","audit_status":"VERIFIED","homonym":false},{"id":"E041","day":4,"word":"add","meaning":"더하다, 추가하다","audit_status":"VERIFIED","homonym":false},{"id":"E042","day":4,"word":"effort","meaning":"노력","audit_status":"VERIFIED","homonym":false},{"id":"E043","day":4,"word":"approach","meaning":"접근하다","audit_status":"VERIFIED","homonym":false},{"id":"E044","day":4,"word":"mean","meaning":"의미하다","audit_status":"VERIFIED","homonym":false},{"id":"E045","day":4,"word":"fellow","meaning":"친구","audit_status":"VERIFIED","homonym":false},{"id":"E046","day":4,"word":"seek","meaning":"찾다","audit_status":"VERIFIED","homonym":false},{"id":"E047","day":4,"word":"thermometer","meaning":"온도계","audit_status":"VERIFIED","homonym":false},{"id":"E048","day":4,"word":"knowledge","meaning":"지식, 학식","audit_status":"VERIFIED","homonym":false},
+        {"id":"E049","day":5,"word":"bomb","meaning":"폭탄","audit_status":"VERIFIED","homonym":false},{"id":"E050","day":5,"word":"hut","meaning":"오두막","audit_status":"VERIFIED","homonym":false},{"id":"E051","day":5,"word":"pork","meaning":"돼지고기","audit_status":"VERIFIED","homonym":false},{"id":"E052","day":5,"word":"join","meaning":"참여하다","audit_status":"VERIFIED","homonym":false},{"id":"E053","day":5,"word":"insect","meaning":"곤충","audit_status":"VERIFIED","homonym":false},{"id":"E054","day":5,"word":"clap","meaning":"손뼉을 치다","audit_status":"VERIFIED","homonym":false},{"id":"E055","day":5,"word":"fuel","meaning":"연료","audit_status":"VERIFIED","homonym":false},{"id":"E056","day":5,"word":"recognize","meaning":"알아차리다","audit_status":"VERIFIED","homonym":false},{"id":"E057","day":5,"word":"spread","meaning":"퍼뜨리다","audit_status":"VERIFIED","homonym":false},{"id":"E058","day":5,"word":"sled","meaning":"썰매","audit_status":"VERIFIED","homonym":false},{"id":"E059","day":5,"word":"trend","meaning":"유행","audit_status":"VERIFIED","homonym":false},{"id":"E060","day":5,"word":"sour","meaning":"신맛이 나는","audit_status":"VERIFIED","homonym":false},
+        {"id":"E061","day":6,"word":"deaf","meaning":"귀가 먹은, 청각 장애가 있는","audit_status":"VERIFIED","homonym":false},{"id":"E062","day":6,"word":"construct","meaning":"건설하다","audit_status":"VERIFIED","homonym":false},{"id":"E063","day":6,"word":"appear","meaning":"1. 나타나다 2. ~처럼 보이다","audit_status":"VERIFIED","homonym":false},{"id":"E064","day":6,"word":"disease","meaning":"병, 질병","audit_status":"VERIFIED","homonym":false},{"id":"E065","day":6,"word":"nickname","meaning":"별명, 애칭","audit_status":"VERIFIED","homonym":false},{"id":"E066","day":6,"word":"recommend","meaning":"추천하다","audit_status":"VERIFIED","homonym":false},{"id":"E067","day":6,"word":"pregnant","meaning":"임신한","audit_status":"VERIFIED","homonym":false},{"id":"E068","day":6,"word":"medical","meaning":"의학의","audit_status":"VERIFIED","homonym":false},{"id":"E069","day":6,"word":"medicine","meaning":"약","audit_status":"VERIFIED","homonym":false},{"id":"E070","day":6,"word":"anniversary","meaning":"기념일","audit_status":"VERIFIED","homonym":false},{"id":"E071","day":6,"word":"harvest","meaning":"수확, 추수","audit_status":"VERIFIED","homonym":false},{"id":"E072","day":6,"word":"sprain","meaning":"(손목·발목 등을) 삐다","audit_status":"VERIFIED","homonym":false},
+        {"id":"E073","day":7,"word":"chill","meaning":"쌀쌀한; 냉기","audit_status":"VERIFIED","homonym":false},{"id":"E074","day":7,"word":"limit","meaning":"한계; 한정하다","audit_status":"VERIFIED","homonym":false},{"id":"E075","day":7,"word":"tradition","meaning":"전통","audit_status":"VERIFIED","homonym":false},{"id":"E076","day":7,"word":"baggage","meaning":"(여행의) 수하물, 짐","audit_status":"VERIFIED","homonym":false},{"id":"E077","day":7,"word":"indoor","meaning":"실내의","audit_status":"VERIFIED","homonym":false},{"id":"E078","day":7,"word":"outdoor","meaning":"집밖의, 야외의","audit_status":"VERIFIED","homonym":false},{"id":"E079","day":7,"word":"proper","meaning":"적당한, 적절한","audit_status":"VERIFIED","homonym":false},{"id":"E080","day":7,"word":"glue","meaning":"접착제, 풀","audit_status":"VERIFIED","homonym":false},{"id":"E081","day":7,"word":"fan","meaning":"1. (가수·영화 등의) 팬 2. 부채, 선풍기","audit_status":"VERIFIED","homonym":false},{"id":"E082","day":7,"word":"pardon","meaning":"뭐라고요?","audit_status":"VERIFIED","homonym":false},{"id":"E083","day":7,"word":"increase","meaning":"증가하다; 증가","audit_status":"VERIFIED","homonym":false},{"id":"E084","day":7,"word":"job","meaning":"직업, 일","audit_status":"VERIFIED","homonym":false},
+        {"id":"E085","day":8,"word":"ignore","meaning":"무시하다","audit_status":"VERIFIED","homonym":false},{"id":"E086","day":8,"word":"mild","meaning":"부드러운, 온화한","audit_status":"VERIFIED","homonym":false},{"id":"E087","day":8,"word":"discover","meaning":"발견하다","audit_status":"VERIFIED","homonym":false},{"id":"E088","day":8,"word":"deceive","meaning":"속이다","audit_status":"VERIFIED","homonym":false},{"id":"E089","day":8,"word":"change","meaning":"1. 변하다, 바꾸다 2. 잔돈","audit_status":"VERIFIED","homonym":false},{"id":"E090","day":8,"word":"actually","meaning":"실제로, 사실은","audit_status":"VERIFIED","homonym":false},{"id":"E091","day":8,"word":"source","meaning":"근원, 원천","audit_status":"VERIFIED","homonym":false},{"id":"E092","day":8,"word":"achieve","meaning":"성취하다","audit_status":"VERIFIED","homonym":false},{"id":"E093","day":8,"word":"mostly","meaning":"대부분","audit_status":"VERIFIED","homonym":false},{"id":"E094","day":8,"word":"value","meaning":"가치","audit_status":"VERIFIED","homonym":false},{"id":"E095-a","day":8,"word":"lie","meaning":"거짓말; 거짓말하다","audit_status":"VERIFIED","homonym":true},{"id":"E096-b","day":8,"word":"lie","meaning":"눕다, 누워있다","audit_status":"VERIFIED","homonym":true},
+        {"id":"E097","day":9,"word":"dot","meaning":"점; 점을 찍다","audit_status":"VERIFIED","homonym":false},{"id":"E098","day":9,"word":"view","meaning":"경치","audit_status":"VERIFIED","homonym":false},{"id":"E099","day":9,"word":"election","meaning":"선거","audit_status":"VERIFIED","homonym":false},{"id":"E100","day":9,"word":"major","meaning":"주요한","audit_status":"VERIFIED","homonym":false},{"id":"E101","day":9,"word":"minor","meaning":"중요치 않은, 작은","audit_status":"VERIFIED","homonym":false},{"id":"E102","day":9,"word":"majority","meaning":"대부분","audit_status":"VERIFIED","homonym":false},{"id":"E103","day":9,"word":"contain","meaning":"(속에) 담고 있다","audit_status":"VERIFIED","homonym":false},{"id":"E104","day":9,"word":"liberty","meaning":"자유","audit_status":"VERIFIED","homonym":false},{"id":"E105","day":9,"word":"feed","meaning":"음식을 먹이다","audit_status":"VERIFIED","homonym":false},{"id":"E106","day":9,"word":"vote","meaning":"투표하다; 투표","audit_status":"VERIFIED","homonym":false},{"id":"E107","day":9,"word":"lift","meaning":"들어 올리다","audit_status":"VERIFIED","homonym":false},{"id":"E108","day":9,"word":"charge","meaning":"요금","audit_status":"VERIFIED","homonym":false},
+        {"id":"E109","day":10,"word":"coward","meaning":"겁쟁이","audit_status":"VERIFIED","homonym":false},{"id":"E110","day":10,"word":"purchase","meaning":"사다, 구입하다","audit_status":"VERIFIED","homonym":false},{"id":"E111","day":10,"word":"patient","meaning":"1. 인내심이 강한 2. 환자","audit_status":"VERIFIED","homonym":false},{"id":"E112","day":10,"word":"crop","meaning":"농작물","audit_status":"VERIFIED","homonym":false},{"id":"E113","day":10,"word":"regulation","meaning":"규칙, 규정","audit_status":"VERIFIED","homonym":false},{"id":"E114","day":10,"word":"physical","meaning":"육체의","audit_status":"VERIFIED","homonym":false},{"id":"E115","day":10,"word":"vehicle","meaning":"차량","audit_status":"VERIFIED","homonym":false},{"id":"E116","day":10,"word":"agriculture","meaning":"농업","audit_status":"VERIFIED","homonym":false},{"id":"E117","day":10,"word":"aid","meaning":"돕다; 도움","audit_status":"VERIFIED","homonym":false},{"id":"E118","day":10,"word":"attach","meaning":"붙이다","audit_status":"VERIFIED","homonym":false},{"id":"E119","day":10,"word":"tear","meaning":"눈물","audit_status":"VERIFIED","homonym":false},{"id":"E120","day":10,"word":"university","meaning":"대학교","audit_status":"VERIFIED","homonym":false},
+        {"id":"E121","day":11,"word":"copper","meaning":"1. 구리 2. 동전","audit_status":"VERIFIED","homonym":false},{"id":"E122","day":11,"word":"beast","meaning":"짐승","audit_status":"VERIFIED","homonym":false},{"id":"E123","day":11,"word":"complain","meaning":"불평하다","audit_status":"VERIFIED","homonym":false},{"id":"E124","day":11,"word":"huge","meaning":"거대한","audit_status":"VERIFIED","homonym":false},{"id":"E125","day":11,"word":"graduation","meaning":"졸업","audit_status":"VERIFIED","homonym":false},{"id":"E126","day":11,"word":"metal","meaning":"금속","audit_status":"VERIFIED","homonym":false},{"id":"E127","day":11,"word":"industry","meaning":"산업","audit_status":"VERIFIED","homonym":false},{"id":"E128","day":11,"word":"exit","meaning":"출구","audit_status":"VERIFIED","homonym":false},{"id":"E129","day":11,"word":"search","meaning":"찾다, 수색하다","audit_status":"VERIFIED","homonym":false},{"id":"E130","day":11,"word":"temperature","meaning":"온도","audit_status":"VERIFIED","homonym":false},{"id":"E131","day":11,"word":"joy","meaning":"기쁨","audit_status":"VERIFIED","homonym":false},{"id":"E132","day":11,"word":"sunset","meaning":"일몰","audit_status":"VERIFIED","homonym":false},
+        {"id":"E133","day":12,"word":"devil","meaning":"악마","audit_status":"VERIFIED","homonym":false},{"id":"E134","day":12,"word":"accept","meaning":"받아들이다","audit_status":"VERIFIED","homonym":false},{"id":"E135","day":12,"word":"bottom","meaning":"밑바닥","audit_status":"VERIFIED","homonym":false},{"id":"E136","day":12,"word":"suppose","meaning":"추측하다, 생각하다","audit_status":"VERIFIED","homonym":false},{"id":"E137","day":12,"word":"few","meaning":"거의 없는, 소수의","audit_status":"VERIFIED","homonym":false},{"id":"E138","day":12,"word":"allow","meaning":"허락하다","audit_status":"VERIFIED","homonym":false},{"id":"E139","day":12,"word":"pity","meaning":"불쌍히 여김","audit_status":"VERIFIED","homonym":false},{"id":"E140","day":12,"word":"bless","meaning":"축복하다","audit_status":"VERIFIED","homonym":false},{"id":"E141","day":12,"word":"education","meaning":"교육","audit_status":"VERIFIED","homonym":false},{"id":"E142","day":12,"word":"region","meaning":"지역","audit_status":"VERIFIED","homonym":false},{"id":"E143","day":12,"word":"jellyfish","meaning":"해파리","audit_status":"VERIFIED","homonym":false},{"id":"E144","day":12,"word":"starfish","meaning":"불가사리","audit_status":"VERIFIED","homonym":false},
+        {"id":"E145","day":13,"word":"robbery","meaning":"강도질, 강탈","audit_status":"VERIFIED","homonym":false},{"id":"E146","day":13,"word":"district","meaning":"구역, 지역","audit_status":"VERIFIED","homonym":false},{"id":"E147","day":13,"word":"background","meaning":"배경","audit_status":"VERIFIED","homonym":false},{"id":"E148","day":13,"word":"particular","meaning":"특별한, 특이한","audit_status":"VERIFIED","homonym":false},{"id":"E149","day":13,"word":"lend","meaning":"빌려주다","audit_status":"VERIFIED","homonym":false},{"id":"E150","day":13,"word":"exactly","meaning":"정확하게","audit_status":"VERIFIED","homonym":false},{"id":"E151","day":13,"word":"emergency","meaning":"비상사태","audit_status":"VERIFIED","homonym":false},{"id":"E152","day":13,"word":"depend","meaning":"의존하다","audit_status":"VERIFIED","homonym":false},{"id":"E153","day":13,"word":"elder","meaning":"손위의, 나이가 더 많은","audit_status":"VERIFIED","homonym":false},{"id":"E154","day":13,"word":"terrible","meaning":"끔찍한, 심한","audit_status":"VERIFIED","homonym":false},{"id":"E155","day":13,"word":"cheek","meaning":"뺨, 볼","audit_status":"VERIFIED","homonym":false},{"id":"E156","day":13,"word":"necessary","meaning":"필요한","audit_status":"VERIFIED","homonym":false},
+        {"id":"E157","day":14,"word":"avoid","meaning":"피하다","audit_status":"VERIFIED","homonym":false},{"id":"E158","day":14,"word":"favorite","meaning":"마음에 드는, 매우 좋아하는","audit_status":"VERIFIED","homonym":false},{"id":"E159","day":14,"word":"desire","meaning":"바라다; 바람","audit_status":"VERIFIED","homonym":false},{"id":"E160","day":14,"word":"general","meaning":"일반적인","audit_status":"VERIFIED","homonym":false},{"id":"E161","day":14,"word":"destroy","meaning":"파괴하다","audit_status":"VERIFIED","homonym":false},{"id":"E162","day":14,"word":"destruction","meaning":"파괴","audit_status":"VERIFIED","homonym":false},{"id":"E163","day":14,"word":"frightful","meaning":"무서운","audit_status":"VERIFIED","homonym":false},{"id":"E164","day":14,"word":"doubt","meaning":"의심; 의심하다","audit_status":"VERIFIED","homonym":false},{"id":"E165","day":14,"word":"among","meaning":"~의 사이에","audit_status":"VERIFIED","homonym":false},{"id":"E166","day":14,"word":"punish","meaning":"벌을 주다","audit_status":"VERIFIED","homonym":false},{"id":"E167","day":14,"word":"handle","meaning":"1. 손잡이 2. 다루다, 처리하다","audit_status":"VERIFIED","homonym":false},{"id":"E168","day":14,"word":"opportunity","meaning":"기회","audit_status":"VERIFIED","homonym":false},
+        {"id":"E169","day":15,"word":"ditch","meaning":"도랑","audit_status":"VERIFIED","homonym":false},{"id":"E170","day":15,"word":"arrange","meaning":"가지런히 배열하다","audit_status":"VERIFIED","homonym":false},{"id":"E171","day":15,"word":"severe","meaning":"엄격한","audit_status":"VERIFIED","homonym":false},{"id":"E172","day":15,"word":"sink","meaning":"가라앉다","audit_status":"VERIFIED","homonym":false},{"id":"E173","day":15,"word":"continent","meaning":"대륙","audit_status":"VERIFIED","homonym":false},{"id":"E174","day":15,"word":"typical","meaning":"전형적인, 대표하는","audit_status":"VERIFIED","homonym":false},{"id":"E175","day":15,"word":"range","meaning":"범위, 구역","audit_status":"VERIFIED","homonym":false},{"id":"E176","day":15,"word":"evolve","meaning":"발전하다, 진화하다","audit_status":"VERIFIED","homonym":false},{"id":"E177","day":15,"word":"genius","meaning":"천재, 천재적 재능","audit_status":"VERIFIED","homonym":false},{"id":"E178","day":15,"word":"invade","meaning":"침략하다, 침입하다","audit_status":"VERIFIED","homonym":false},{"id":"E179","day":15,"word":"downtown","meaning":"중심가, 도심지, 상가","audit_status":"VERIFIED","homonym":false},{"id":"E180","day":15,"word":"uptown","meaning":"도시의 주택가","audit_status":"VERIFIED","homonym":false},
+        {"id":"E181","day":16,"word":"evil","meaning":"사악한","audit_status":"VERIFIED","homonym":false},{"id":"E182","day":16,"word":"aim","meaning":"겨누다; 목표","audit_status":"VERIFIED","homonym":false},{"id":"E183","day":16,"word":"arrow","meaning":"화살","audit_status":"VERIFIED","homonym":false},{"id":"E184","day":16,"word":"public","meaning":"대중; 일반인의","audit_status":"VERIFIED","homonym":false},{"id":"E185","day":16,"word":"hire","meaning":"고용하다","audit_status":"VERIFIED","homonym":false},{"id":"E186","day":16,"word":"trap","meaning":"덫, 함정","audit_status":"VERIFIED","homonym":false},{"id":"E187","day":16,"word":"scent","meaning":"향기, 냄새","audit_status":"VERIFIED","homonym":false},{"id":"E188","day":16,"word":"textbook","meaning":"교과서","audit_status":"VERIFIED","homonym":false},{"id":"E189","day":16,"word":"jealous","meaning":"질투심 많은, 시기하는","audit_status":"VERIFIED","homonym":false},{"id":"E190","day":16,"word":"adult","meaning":"성인","audit_status":"VERIFIED","homonym":false},{"id":"E191-a","day":16,"word":"content","meaning":"내용물","audit_status":"VERIFIED","homonym":true},{"id":"E192-b","day":16,"word":"content","meaning":"만족한","audit_status":"VERIFIED","homonym":true},
+        {"id":"E193","day":17,"word":"volunteer","meaning":"자원봉사자","audit_status":"VERIFIED","homonym":false},{"id":"E194","day":17,"word":"grief","meaning":"(큰) 슬픔","audit_status":"VERIFIED","homonym":false},{"id":"E195","day":17,"word":"row","meaning":"열, 줄","audit_status":"VERIFIED","homonym":false},{"id":"E196","day":17,"word":"slight","meaning":"약간의, 경미한","audit_status":"VERIFIED","homonym":false},{"id":"E197","day":17,"word":"flat","meaning":"평평한, 납작한","audit_status":"VERIFIED","homonym":false},{"id":"E198","day":17,"word":"swear","meaning":"맹세하다","audit_status":"VERIFIED","homonym":false},{"id":"E199","day":17,"word":"persuade","meaning":"설득하다","audit_status":"VERIFIED","homonym":false},{"id":"E200","day":17,"word":"belong","meaning":"~에 속하다","audit_status":"VERIFIED","homonym":false},{"id":"E201","day":17,"word":"divide","meaning":"나누다, 쪼개다","audit_status":"VERIFIED","homonym":false},{"id":"E202","day":17,"word":"feature","meaning":"얼굴의 생김새, 용모","audit_status":"VERIFIED","homonym":false},{"id":"E203","day":17,"word":"port","meaning":"항구","audit_status":"VERIFIED","homonym":false},{"id":"E204","day":17,"word":"concerned","meaning":"걱정스러운, 염려하는","audit_status":"VERIFIED","homonym":false},
+        {"id":"E205","day":18,"word":"divorce","meaning":"이혼","audit_status":"VERIFIED","homonym":false},{"id":"E206","day":18,"word":"tap","meaning":"가볍게 두드리다","audit_status":"VERIFIED","homonym":false},{"id":"E207","day":18,"word":"fit","meaning":"(치수·타입 등이) 들어맞다","audit_status":"VERIFIED","homonym":false},{"id":"E208","day":18,"word":"ashamed","meaning":"창피한, 부끄러운","audit_status":"VERIFIED","homonym":false},{"id":"E209","day":18,"word":"oppose","meaning":"반대하다","audit_status":"VERIFIED","homonym":false},{"id":"E210","day":18,"word":"opponent","meaning":"(경기·대회 등의) 상대, 반대자","audit_status":"VERIFIED","homonym":false},{"id":"E211","day":18,"word":"wipe","meaning":"닦다","audit_status":"VERIFIED","homonym":false},{"id":"E212","day":18,"word":"grocery","meaning":"식료품류, 식품점","audit_status":"VERIFIED","homonym":false},{"id":"E213","day":18,"word":"task","meaning":"일, 임무","audit_status":"VERIFIED","homonym":false},{"id":"E214","day":18,"word":"slope","meaning":"경사면, 비탈","audit_status":"VERIFIED","homonym":false},{"id":"E215","day":18,"word":"pot","meaning":"병, 통, 단지","audit_status":"VERIFIED","homonym":false},{"id":"E216","day":18,"word":"outline","meaning":"윤곽","audit_status":"VERIFIED","homonym":false},
+        {"id":"E217","day":19,"word":"tidy","meaning":"단정한, 깔끔한","audit_status":"VERIFIED","homonym":false},{"id":"E218","day":19,"word":"route","meaning":"길, 노선","audit_status":"VERIFIED","homonym":false},{"id":"E219","day":19,"word":"narration","meaning":"이야기, 서술","audit_status":"VERIFIED","homonym":false},{"id":"E220","day":19,"word":"footprint","meaning":"발자국","audit_status":"VERIFIED","homonym":false},{"id":"E221","day":19,"word":"conflict","meaning":"싸움, 대립; 싸우다","audit_status":"VERIFIED","homonym":false},{"id":"E222","day":19,"word":"offer","meaning":"1. 제공하다 2. 제안하다; 제안","audit_status":"VERIFIED","homonym":false},{"id":"E223","day":19,"word":"acid","meaning":"신, 신맛의","audit_status":"VERIFIED","homonym":false},{"id":"E224","day":19,"word":"false","meaning":"그릇된, 틀린","audit_status":"VERIFIED","homonym":false},{"id":"E225","day":19,"word":"fat","meaning":"살찐","audit_status":"VERIFIED","homonym":false},{"id":"E226","day":19,"word":"combination","meaning":"결합, 조합","audit_status":"VERIFIED","homonym":false},{"id":"E227","day":19,"word":"solution","meaning":"해결, 해답","audit_status":"VERIFIED","homonym":false},{"id":"E228","day":19,"word":"holy","meaning":"신성한, 성스러운","audit_status":"VERIFIED","homonym":false},
+        {"id":"E229","day":20,"word":"edge","meaning":"모서리, 끝","audit_status":"VERIFIED","homonym":false},{"id":"E230","day":20,"word":"pray","meaning":"빌다, 기원하다","audit_status":"VERIFIED","homonym":false},{"id":"E231","day":20,"word":"overcome","meaning":"극복하다","audit_status":"VERIFIED","homonym":false},{"id":"E232","day":20,"word":"devote","meaning":"헌신하다","audit_status":"VERIFIED","homonym":false},{"id":"E233","day":20,"word":"settle","meaning":"1. 정착하다 2. 해결하다","audit_status":"VERIFIED","homonym":false},{"id":"E234","day":20,"word":"block","meaning":"1. 막다, 봉쇄하다 2. 건물 한 덩어리(블록)","audit_status":"VERIFIED","homonym":false},{"id":"E235","day":20,"word":"bravery","meaning":"용기","audit_status":"VERIFIED","homonym":false},{"id":"E236","day":20,"word":"extent","meaning":"범위, 넓이","audit_status":"VERIFIED","homonym":false},{"id":"E237","day":20,"word":"instruct","meaning":"가르치다, 교육하다","audit_status":"VERIFIED","homonym":false},{"id":"E238","day":20,"word":"neat","meaning":"산뜻한, 깔끔한","audit_status":"VERIFIED","homonym":false},{"id":"E239","day":20,"word":"dull","meaning":"따분한, 재미없는","audit_status":"VERIFIED","homonym":false},{"id":"E240","day":20,"word":"apart","meaning":"따로, 떨어져서","audit_status":"VERIFIED","homonym":false},
+        {"id":"E241","day":21,"word":"fasten","meaning":"묶다, (안전띠 등을) 채우다","audit_status":"VERIFIED","homonym":false},{"id":"E242","day":21,"word":"satellite","meaning":"위성, 인공위성","audit_status":"VERIFIED","homonym":false},{"id":"E243","day":21,"word":"detail","meaning":"세부 사항; 상세히 설명하다","audit_status":"VERIFIED","homonym":false},{"id":"E244","day":21,"word":"clue","meaning":"실마리, 단서","audit_status":"VERIFIED","homonym":false},{"id":"E245","day":21,"word":"pour","meaning":"따르다, 붓다","audit_status":"VERIFIED","homonym":false},{"id":"E246","day":21,"word":"measure","meaning":"측정하다","audit_status":"VERIFIED","homonym":false},{"id":"E247","day":21,"word":"wander","meaning":"헤매다, 떠돌아 다니다","audit_status":"VERIFIED","homonym":false},{"id":"E248","day":21,"word":"spoil","meaning":"망치다","audit_status":"VERIFIED","homonym":false},{"id":"E249","day":21,"word":"negative","meaning":"부정적인","audit_status":"VERIFIED","homonym":false},{"id":"E250","day":21,"word":"evidence","meaning":"증거","audit_status":"VERIFIED","homonym":false},{"id":"E251","day":21,"word":"journey","meaning":"여행","audit_status":"VERIFIED","homonym":false},{"id":"E252","day":21,"word":"annoy","meaning":"괴롭히다, 성가시게 굴다","audit_status":"VERIFIED","homonym":false},
+        {"id":"E253","day":22,"word":"sigh","meaning":"한숨 쉬다; 한숨","audit_status":"VERIFIED","homonym":false},{"id":"E254","day":22,"word":"pulse","meaning":"맥박, 진동","audit_status":"VERIFIED","homonym":false},{"id":"E255","day":22,"word":"scream","meaning":"소리치다, 비명을 지르다","audit_status":"VERIFIED","homonym":false},{"id":"E256","day":22,"word":"locate","meaning":"~에 위치시키다, 위치를 찾아내다","audit_status":"VERIFIED","homonym":false},{"id":"E257","day":22,"word":"defense","meaning":"방어, 수비","audit_status":"VERIFIED","homonym":false},{"id":"E258","day":22,"word":"conduct","meaning":"1. 행동하다 2. 지도하다","audit_status":"VERIFIED","homonym":false},{"id":"E259","day":22,"word":"peninsula","meaning":"반도","audit_status":"VERIFIED","homonym":false},{"id":"E260","day":22,"word":"endure","meaning":"견디다, 참다","audit_status":"VERIFIED","homonym":false},{"id":"E261","day":22,"word":"scene","meaning":"장면","audit_status":"VERIFIED","homonym":false},{"id":"E262","day":22,"word":"violence","meaning":"폭력, 폭행","audit_status":"VERIFIED","homonym":false},{"id":"E263","day":22,"word":"Buddhist","meaning":"불교도, 불교신자","audit_status":"VERIFIED","homonym":false},{"id":"E264","day":22,"word":"eraser","meaning":"지우개","audit_status":"VERIFIED","homonym":false},
+        {"id":"E265","day":23,"word":"decorate","meaning":"장식하다","audit_status":"VERIFIED","homonym":false},{"id":"E266","day":23,"word":"frequent","meaning":"자주 일어나는, 빈번한","audit_status":"VERIFIED","homonym":false},{"id":"E267","day":23,"word":"otherwise","meaning":"(만약) 그렇지 않으면","audit_status":"VERIFIED","homonym":false},{"id":"E268","day":23,"word":"contaminate","meaning":"오염시키다, 더럽히다","audit_status":"VERIFIED","homonym":false},{"id":"E269","day":23,"word":"cemetery","meaning":"공동묘지","audit_status":"VERIFIED","homonym":false},{"id":"E270","day":23,"word":"circumstance","meaning":"환경","audit_status":"VERIFIED","homonym":false},{"id":"E271","day":23,"word":"urgent","meaning":"긴급한","audit_status":"VERIFIED","homonym":false},{"id":"E272","day":23,"word":"raft","meaning":"뗏목, 고무보트","audit_status":"VERIFIED","homonym":false},{"id":"E273","day":23,"word":"guilty","meaning":"유죄의, 죄책감이 드는","audit_status":"VERIFIED","homonym":false},{"id":"E274","day":23,"word":"blossom","meaning":"꽃; 꽃을 피우다","audit_status":"VERIFIED","homonym":false},{"id":"E275-a","day":23,"word":"ruler","meaning":"지배자","audit_status":"VERIFIED","homonym":true},{"id":"E276-b","day":23,"word":"ruler","meaning":"자","audit_status":"VERIFIED","homonym":true},
+        {"id":"E277","day":24,"word":"immediate","meaning":"즉시의, 당장의","audit_status":"VERIFIED","homonym":false},{"id":"E278","day":24,"word":"destination","meaning":"목적지, 목표","audit_status":"VERIFIED","homonym":false},{"id":"E279","day":24,"word":"trace","meaning":"자취; 추적하다","audit_status":"VERIFIED","homonym":false},{"id":"E280","day":24,"word":"author","meaning":"저자, 작가","audit_status":"VERIFIED","homonym":false},{"id":"E281","day":24,"word":"permanent","meaning":"영구적인, 불변의","audit_status":"VERIFIED","homonym":false},{"id":"E282","day":24,"word":"original","meaning":"최초의, 본래의","audit_status":"VERIFIED","homonym":false},{"id":"E283","day":24,"word":"share","meaning":"몫; 나눠 갖다","audit_status":"VERIFIED","homonym":false},{"id":"E284","day":24,"word":"diameter","meaning":"지름","audit_status":"VERIFIED","homonym":false},{"id":"E285","day":24,"word":"critical","meaning":"비판적인","audit_status":"VERIFIED","homonym":false},{"id":"E286","day":24,"word":"prosper","meaning":"번영하다","audit_status":"VERIFIED","homonym":false},{"id":"E287","day":24,"word":"mission","meaning":"임무, 직무","audit_status":"VERIFIED","homonym":false},{"id":"E288","day":24,"word":"impossible","meaning":"불가능한","audit_status":"VERIFIED","homonym":false},
+        {"id":"E289","day":25,"word":"threat","meaning":"위협, 협박","audit_status":"VERIFIED","homonym":false},{"id":"E290","day":25,"word":"property","meaning":"재산","audit_status":"VERIFIED","homonym":false},{"id":"E291","day":25,"word":"according to","meaning":"~에 따라, ~에 의하면","audit_status":"VERIFIED","homonym":false},{"id":"E292","day":25,"word":"murder","meaning":"살인; 살해하다","audit_status":"VERIFIED","homonym":false},{"id":"E293","day":25,"word":"appeal","meaning":"간청하다","audit_status":"VERIFIED","homonym":false},{"id":"E294","day":25,"word":"atmosphere","meaning":"분위기","audit_status":"VERIFIED","homonym":false},{"id":"E295","day":25,"word":"voyage","meaning":"항해, 여행","audit_status":"VERIFIED","homonym":false},{"id":"E296","day":25,"word":"suspicious","meaning":"의심스러운","audit_status":"VERIFIED","homonym":false},{"id":"E297","day":25,"word":"leap","meaning":"뛰어오르다","audit_status":"VERIFIED","homonym":false},{"id":"E298","day":25,"word":"leak","meaning":"(기체·액체 등이) 새다; 누출","audit_status":"VERIFIED","homonym":false},{"id":"E299","day":25,"word":"merchandise","meaning":"상품, 제품","audit_status":"VERIFIED","homonym":false},{"id":"E300","day":25,"word":"merchant","meaning":"상인","audit_status":"VERIFIED","homonym":false},
+        {"id":"E301","day":26,"word":"gravity","meaning":"중력, 인력","audit_status":"VERIFIED","homonym":false},{"id":"E302","day":26,"word":"crosswalk","meaning":"횡단보도","audit_status":"VERIFIED","homonym":false},{"id":"E303","day":26,"word":"ethnic","meaning":"민족의","audit_status":"VERIFIED","homonym":false},{"id":"E304","day":26,"word":"curriculum","meaning":"교과과정","audit_status":"VERIFIED","homonym":false},{"id":"E305","day":26,"word":"navigation","meaning":"(배·항공기의) 항해, 운항","audit_status":"VERIFIED","homonym":false},{"id":"E306","day":26,"word":"burst","meaning":"폭발하다, 터지다","audit_status":"VERIFIED","homonym":false},{"id":"E307","day":26,"word":"sweep","meaning":"쓸다, 청소하다","audit_status":"VERIFIED","homonym":false},{"id":"E308","day":26,"word":"contrary","meaning":"반대의; 정반대","audit_status":"VERIFIED","homonym":false},{"id":"E309","day":26,"word":"disgust","meaning":"역겨움, 혐오감","audit_status":"VERIFIED","homonym":false},{"id":"E310","day":26,"word":"greed","meaning":"욕심, 탐욕","audit_status":"VERIFIED","homonym":false},{"id":"E311-a","day":26,"word":"desert","meaning":"사막","audit_status":"VERIFIED","homonym":true},{"id":"E312-b","day":26,"word":"desert","meaning":"(도와주지 않고) 버리다","audit_status":"VERIFIED","homonym":true},
+        {"id":"E313","day":27,"word":"suck","meaning":"빨다, 빨아들이다","audit_status":"VERIFIED","homonym":false},{"id":"E314","day":27,"word":"canyon","meaning":"깊은 협곡, 골짜기","audit_status":"VERIFIED","homonym":false},{"id":"E315","day":27,"word":"fume","meaning":"연기; 연기나다","audit_status":"VERIFIED","homonym":false},{"id":"E316","day":27,"word":"terrific","meaning":"굉장한, 무시무시한","audit_status":"VERIFIED","homonym":false},{"id":"E317","day":27,"word":"ray","meaning":"광선, 빛","audit_status":"VERIFIED","homonym":false},{"id":"E318","day":27,"word":"drip","meaning":"(액체가) 뚝뚝 떨어지다","audit_status":"VERIFIED","homonym":false},{"id":"E319","day":27,"word":"rage","meaning":"분노; 분노하다","audit_status":"VERIFIED","homonym":false},{"id":"E320","day":27,"word":"soak","meaning":"담그다, 흠뻑 젖다","audit_status":"VERIFIED","homonym":false},{"id":"E321","day":27,"word":"attorney","meaning":"변호사","audit_status":"VERIFIED","homonym":false},{"id":"E322","day":27,"word":"donation","meaning":"기부","audit_status":"VERIFIED","homonym":false},{"id":"E323","day":27,"word":"flaw","meaning":"흠, 결점","audit_status":"VERIFIED","homonym":false},{"id":"E324","day":27,"word":"drag","meaning":"끌다, 끌고 가다","audit_status":"VERIFIED","homonym":false},
+        {"id":"E325","day":28,"word":"eternal","meaning":"영원한, 변함없는","audit_status":"VERIFIED","homonym":false},{"id":"E326","day":28,"word":"witch","meaning":"마녀","audit_status":"VERIFIED","homonym":false},{"id":"E327","day":28,"word":"frost","meaning":"서리, 성에","audit_status":"VERIFIED","homonym":false},{"id":"E328","day":28,"word":"flee","meaning":"달아나다","audit_status":"VERIFIED","homonym":false},{"id":"E329","day":28,"word":"scar","meaning":"상처, 흉터","audit_status":"VERIFIED","homonym":false},{"id":"E330","day":28,"word":"woe","meaning":"고통, 비통","audit_status":"VERIFIED","homonym":false},{"id":"E331","day":28,"word":"reap","meaning":"수확하다","audit_status":"VERIFIED","homonym":false},{"id":"E332","day":28,"word":"store","meaning":"1. 가게 2. 저장하다","audit_status":"VERIFIED","homonym":false},{"id":"E333","day":28,"word":"tend","meaning":"~하는 경향이 있다","audit_status":"VERIFIED","homonym":false},{"id":"E334","day":28,"word":"connect","meaning":"연결하다, 연결되다","audit_status":"VERIFIED","homonym":false},{"id":"E335","day":28,"word":"delete","meaning":"삭제하다, 지우다","audit_status":"VERIFIED","homonym":false},{"id":"E336","day":28,"word":"commercial","meaning":"상업의","audit_status":"VERIFIED","homonym":false},
+        {"id":"E337","day":29,"word":"nod","meaning":"(머리를) 끄덕이다","audit_status":"VERIFIED","homonym":false},{"id":"E338","day":29,"word":"physician","meaning":"의사","audit_status":"VERIFIED","homonym":false},{"id":"E339","day":29,"word":"domestic","meaning":"국내의, 집안의","audit_status":"VERIFIED","homonym":false},{"id":"E340","day":29,"word":"nervous","meaning":"불안해하는","audit_status":"VERIFIED","homonym":false},{"id":"E341","day":29,"word":"board","meaning":"1. 판자 2. (차·배·비행기 등을) 타다","audit_status":"VERIFIED","homonym":false},{"id":"E342","day":29,"word":"aboard","meaning":"(배·비행기·기차 등에) 타고, 탑승하여","audit_status":"VERIFIED","homonym":false},{"id":"E343","day":29,"word":"arms","meaning":"무기","audit_status":"VERIFIED","homonym":false},{"id":"E344","day":29,"word":"idol","meaning":"우상","audit_status":"VERIFIED","homonym":false},{"id":"E345","day":29,"word":"rural","meaning":"시골의","audit_status":"VERIFIED","homonym":false},{"id":"E346","day":29,"word":"cease","meaning":"중지하다","audit_status":"VERIFIED","homonym":false},{"id":"E347","day":29,"word":"outstanding","meaning":"눈에 띄는, 뛰어난","audit_status":"VERIFIED","homonym":false},{"id":"E348","day":29,"word":"fascinate","meaning":"매혹하다, 넋을 빼앗다","audit_status":"VERIFIED","homonym":false},
+        {"id":"E349","day":30,"word":"obstacle","meaning":"방해, 장애물","audit_status":"VERIFIED","homonym":false},{"id":"E350","day":30,"word":"neither","meaning":"(둘 중에서) ~쪽도 아니다","audit_status":"VERIFIED","homonym":false},{"id":"E351","day":30,"word":"meadow","meaning":"목초지, 초원","audit_status":"VERIFIED","homonym":false},{"id":"E352","day":30,"word":"split","meaning":"쪼개다, 나누다","audit_status":"VERIFIED","homonym":false},{"id":"E353","day":30,"word":"metro","meaning":"1. 지하철 2. 수도, 대도시","audit_status":"VERIFIED","homonym":false},{"id":"E354","day":30,"word":"bay","meaning":"(작은) 만","audit_status":"VERIFIED","homonym":false},{"id":"E355","day":30,"word":"drought","meaning":"가뭄","audit_status":"VERIFIED","homonym":false},{"id":"E356","day":30,"word":"candidate","meaning":"후보자, 지원자","audit_status":"VERIFIED","homonym":false},{"id":"E357","day":30,"word":"pub","meaning":"술집","audit_status":"VERIFIED","homonym":false},{"id":"E358","day":30,"word":"escalate","meaning":"증가하다, 오르다","audit_status":"VERIFIED","homonym":false},{"id":"E359","day":30,"word":"comet","meaning":"혜성","audit_status":"VERIFIED","homonym":false},{"id":"E360","day":30,"word":"offend","meaning":"화나게 하다","audit_status":"VERIFIED","homonym":false},
+        {"id":"E361","day":31,"word":"oyster","meaning":"굴","audit_status":"VERIFIED","homonym":false},{"id":"E362","day":31,"word":"avenge","meaning":"복수하다","audit_status":"VERIFIED","homonym":false},{"id":"E363","day":31,"word":"breakdown","meaning":"고장, 파손","audit_status":"VERIFIED","homonym":false},{"id":"E364","day":31,"word":"emerge","meaning":"(물속·어둠 속 등에서) 나오다","audit_status":"VERIFIED","homonym":false},{"id":"E365","day":31,"word":"politician","meaning":"정치가","audit_status":"VERIFIED","homonym":false},{"id":"E366","day":31,"word":"myth","meaning":"신화","audit_status":"VERIFIED","homonym":false},{"id":"E367","day":31,"word":"drift","meaning":"떠가다","audit_status":"VERIFIED","homonym":false},{"id":"E368","day":31,"word":"core","meaning":"핵심, 중심","audit_status":"VERIFIED","homonym":false},{"id":"E369","day":31,"word":"adore","meaning":"숭배하다, 동경하다","audit_status":"VERIFIED","homonym":false},{"id":"E370","day":31,"word":"thorn","meaning":"(식물의) 가시","audit_status":"VERIFIED","homonym":false},{"id":"E371","day":31,"word":"caution","meaning":"조심, 경고","audit_status":"VERIFIED","homonym":false},{"id":"E372","day":31,"word":"sculpture","meaning":"조각품","audit_status":"VERIFIED","homonym":false},
+        {"id":"E373","day":32,"word":"germ","meaning":"세균","audit_status":"VERIFIED","homonym":false},{"id":"E374","day":32,"word":"liberal","meaning":"자유주의의","audit_status":"VERIFIED","homonym":false},{"id":"E375","day":32,"word":"oval","meaning":"타원형의","audit_status":"VERIFIED","homonym":false},{"id":"E376","day":32,"word":"apron","meaning":"앞치마","audit_status":"VERIFIED","homonym":false},{"id":"E377","day":32,"word":"demon","meaning":"악마, 귀신","audit_status":"VERIFIED","homonym":false},{"id":"E378","day":32,"word":"protein","meaning":"단백질","audit_status":"VERIFIED","homonym":false},{"id":"E379","day":32,"word":"ceiling","meaning":"천장","audit_status":"VERIFIED","homonym":false},{"id":"E380","day":32,"word":"surface","meaning":"표면, 표층","audit_status":"VERIFIED","homonym":false},{"id":"E381","day":32,"word":"cannon","meaning":"대포","audit_status":"VERIFIED","homonym":false},{"id":"E382","day":32,"word":"barley","meaning":"보리","audit_status":"VERIFIED","homonym":false},{"id":"E383","day":32,"word":"detach","meaning":"떼어내다","audit_status":"VERIFIED","homonym":false},{"id":"E384","day":32,"word":"surrender","meaning":"항복하다","audit_status":"VERIFIED","homonym":false},
+        {"id":"E385","day":33,"word":"gender","meaning":"성(性), 성별","audit_status":"VERIFIED","homonym":false},{"id":"E386","day":33,"word":"dare","meaning":"감히 ~하다","audit_status":"VERIFIED","homonym":false},{"id":"E387","day":33,"word":"hoop","meaning":"둥근 테, (농구의) 링","audit_status":"VERIFIED","homonym":false},{"id":"E388","day":33,"word":"razor","meaning":"면도칼, 면도기","audit_status":"VERIFIED","homonym":false},{"id":"E389","day":33,"word":"prove","meaning":"입증하다","audit_status":"VERIFIED","homonym":false},{"id":"E390","day":33,"word":"bump","meaning":"부딪히다","audit_status":"VERIFIED","homonym":false},{"id":"E391","day":33,"word":"mummy","meaning":"미라","audit_status":"VERIFIED","homonym":false},{"id":"E392","day":33,"word":"territory","meaning":"영토, 지역","audit_status":"VERIFIED","homonym":false},{"id":"E393","day":33,"word":"familiar","meaning":"친근한","audit_status":"VERIFIED","homonym":false},{"id":"E394","day":33,"word":"conceited","meaning":"자부심이 강한, 자만하는","audit_status":"VERIFIED","homonym":false},{"id":"E395","day":33,"word":"device","meaning":"장치","audit_status":"VERIFIED","homonym":false},{"id":"E396","day":33,"word":"bother","meaning":"괴롭히다, 신경 쓰이게 하다","audit_status":"VERIFIED","homonym":false},
+        {"id":"E397","day":34,"word":"broom","meaning":"빗자루","audit_status":"VERIFIED","homonym":false},{"id":"E398","day":34,"word":"shovel","meaning":"삽","audit_status":"VERIFIED","homonym":false},{"id":"E399","day":34,"word":"assume","meaning":"추정하다","audit_status":"VERIFIED","homonym":false},{"id":"E400","day":34,"word":"buddy","meaning":"친구, 여보게","audit_status":"VERIFIED","homonym":false},{"id":"E401","day":34,"word":"belly","meaning":"배, 복부","audit_status":"VERIFIED","homonym":false},{"id":"E402","day":34,"word":"gain","meaning":"얻다, 획득하다","audit_status":"VERIFIED","homonym":false},{"id":"E403","day":34,"word":"obey","meaning":"복종하다","audit_status":"VERIFIED","homonym":false},{"id":"E404","day":34,"word":"mass","meaning":"큰 덩어리, 많은 양","audit_status":"VERIFIED","homonym":false},{"id":"E405","day":34,"word":"mount","meaning":"(산·말 등에) 오르다; 산","audit_status":"VERIFIED","homonym":false},{"id":"E406","day":34,"word":"howl","meaning":"울부짖다","audit_status":"VERIFIED","homonym":false},{"id":"E407","day":34,"word":"burden","meaning":"무거운 짐, 부담","audit_status":"VERIFIED","homonym":false},{"id":"E408","day":34,"word":"diverse","meaning":"다양한, 가지각색의","audit_status":"VERIFIED","homonym":false},
+        {"id":"E409","day":35,"word":"chat","meaning":"잡담하다","audit_status":"VERIFIED","homonym":false},{"id":"E410","day":35,"word":"mirror","meaning":"거울","audit_status":"VERIFIED","homonym":false},{"id":"E411","day":35,"word":"guard","meaning":"지키다; 경비원","audit_status":"VERIFIED","homonym":false},{"id":"E412","day":35,"word":"stretch","meaning":"뻗치다, 늘이다","audit_status":"VERIFIED","homonym":false},{"id":"E413","day":35,"word":"roll","meaning":"회전하다","audit_status":"VERIFIED","homonym":false},{"id":"E414","day":35,"word":"fin","meaning":"지느러미","audit_status":"VERIFIED","homonym":false},{"id":"E415","day":35,"word":"contact","meaning":"접촉, 연락","audit_status":"VERIFIED","homonym":false},{"id":"E416","day":35,"word":"rent","meaning":"(집·차·땅 등을) 빌리다, 빌려주다","audit_status":"VERIFIED","homonym":false},{"id":"E417","day":35,"word":"boil","meaning":"끓이다","audit_status":"VERIFIED","homonym":false},{"id":"E418","day":35,"word":"manage","meaning":"경영하다, 관리하다","audit_status":"VERIFIED","homonym":false},{"id":"E419","day":35,"word":"fair","meaning":"공정한; 정정당당히","audit_status":"VERIFIED","homonym":false},{"id":"E420","day":35,"word":"dive","meaning":"잠수하다","audit_status":"VERIFIED","homonym":false},
+        {"id":"E421","day":36,"word":"wrap","meaning":"싸다, 포장하다","audit_status":"VERIFIED","homonym":false},{"id":"E422","day":36,"word":"pack","meaning":"꾸러미, 포장","audit_status":"VERIFIED","homonym":false},{"id":"E423","day":36,"word":"dump","meaning":"(쓰레기 따위를) 내버리다","audit_status":"VERIFIED","homonym":false},{"id":"E424","day":36,"word":"talent","meaning":"재주, 재능 있는 사람","audit_status":"VERIFIED","homonym":false},{"id":"E425","day":36,"word":"report","meaning":"보고하다; 보고서","audit_status":"VERIFIED","homonym":false},{"id":"E426","day":36,"word":"propose","meaning":"제안하다, 청혼하다","audit_status":"VERIFIED","homonym":false},{"id":"E427","day":36,"word":"extra","meaning":"여분의; 여분으로","audit_status":"VERIFIED","homonym":false},{"id":"E428","day":36,"word":"classic","meaning":"고전적인","audit_status":"VERIFIED","homonym":false},{"id":"E429","day":36,"word":"tie","meaning":"묶다; 묶는 끈","audit_status":"VERIFIED","homonym":false},{"id":"E430","day":36,"word":"law","meaning":"법, 법률","audit_status":"VERIFIED","homonym":false},{"id":"E431","day":36,"word":"heel","meaning":"뒤꿈치, 뒤축","audit_status":"VERIFIED","homonym":false},{"id":"E432","day":36,"word":"survive","meaning":"생존하다, 살아남다","audit_status":"VERIFIED","homonym":false}
+      ],
+      mid_basic: [
+        { id: "MB001", day: 1, word: "agree", meaning: "동의하다" },
+        { id: "MB002", day: 1, word: "decide", meaning: "결정하다, 결심하다" },
+        { id: "MB003", day: 1, word: "habit", meaning: "습관, 버릇" },
+        { id: "MB004", day: 1, word: "borrow", meaning: "빌리다" },
+        { id: "MB005", day: 1, word: "clever", meaning: "영리한, 똑똑한" },
+        { id: "MB006", day: 2, word: "compare", meaning: "비교하다" },
+        { id: "MB007", day: 2, word: "describe", meaning: "묘사하다, 설명하다" },
+        { id: "MB008", day: 2, word: "expect", meaning: "기대하다, 예상하다" },
+        { id: "MB009", day: 2, word: "improve", meaning: "향상시키다" },
+        { id: "MB010", day: 2, word: "invent", meaning: "발명하다" }
+      ],
+      mid_adv: [
+        { id: "MA001", day: 1, word: "abroad", meaning: "해외로, 외국에" },
+        { id: "MA002", day: 1, word: "prevent", meaning: "막다, 예방하다" },
+        { id: "MA003", day: 1, word: "volunteer", meaning: "자원봉사자, 자원하다" },
+        { id: "MA004", day: 1, word: "achieve", meaning: "성취하다" },
+        { id: "MA005", day: 1, word: "consume", meaning: "소비하다" },
+        { id: "MA006", day: 2, word: "decade", meaning: "10년" },
+        { id: "MA007", day: 2, word: "encourage", meaning: "격려하다, 용기를 북돋우다" },
+        { id: "MA008", day: 2, word: "essential", meaning: "필수적인" },
+        { id: "MA009", day: 2, word: "frequent", meaning: "빈번한, 자주 일어나는" },
+        { id: "MA010", day: 2, word: "generate", meaning: "발생시키다, 만들어내다" }
+      ]
+    };
+
+    const CUSTOM_EXAMPLES = {
+      "judge": ["The _____ listened to both sides carefully.", "그 판사는 양쪽의 말을 주의 깊게 들었다."],
+      "peak": ["We finally reached the mountain _____.", "우리는 마침내 산 정상에 도착했다."],
+      "dig": ["The dog likes to _____ holes in the yard.", "그 개는 마당에 구멍을 파는 것을 좋아한다."],
+      "soil": ["Plants grow well in rich _____.", "식물은 비옥한 흙에서 잘 자란다."],
+      "separate": ["Please _____ the paper from the plastic.", "종이와 플라스틱을 분리해 주세요."],
+      "grammar": ["Studying _____ helps you write better sentences.", "문법을 공부하면 더 좋은 문장을 쓰는 데 도움이 된다."],
+      "chase": ["The cat tried to _____ the fast mouse.", "고양이는 빠른 쥐를 쫓으려 했다."],
+      "loosen": ["Please _____ your tie and relax.", "넥타이를 느슨하게 풀고 편하게 계세요."],
+      "direction": ["He walked in the opposite _____.", "그는 반대 방향으로 걸어갔다."],
+      "slip": ["Be careful not to _____ on the wet floor.", "젖은 바닥에서 미끄러지지 않도록 조심해."],
+      "calm": ["The sea was very _____ this morning.", "오늘 아침 바다는 매우 잔잔했다."],
+      "earn": ["She worked hard to _____ some money.", "그녀는 돈을 벌기 위해 열심히 일했다."],
+      "eager": ["The students were _____ to learn the new song.", "학생들은 새 노래를 배우기를 간절히 바랐다."],
+      "equal": ["All people deserve _____ rights.", "모든 사람은 동등한 권리를 누릴 자격이 있다."],
+      "unique": ["Every snowflake has a _____ shape.", "모든 눈송이는 독특한 모양을 가지고 있다."],
+      "aware": ["Are you _____ of the new rule?", "너는 새로운 규칙을 알고 있니?"],
+      "freezing": ["It is _____ outside today, so wear a coat.", "오늘 밖이 몹시 추우니 코트를 입어라."],
+      "effort": ["Success takes time and _____.", "성공에는 시간과 노력이 필요하다."],
+      "approach": ["Winter is starting to _____ quickly.", "겨울이 빠르게 다가오기 시작하고 있다."],
+      "knowledge": ["Reading books gives you a lot of _____.", "책을 읽는 것은 많은 지식을 준다."],
+      "join": ["Would you like to _____ our soccer club?", "우리 축구 동아리에 참여할래?"],
+      "recognize": ["I didn't _____ her with her new haircut.", "그녀가 머리를 새로 잘라서 못 알아봤다."],
+      "spread": ["Don't _____ false rumors about friends.", "친구들에 대한 거짓 소문을 퍼뜨리지 마."],
+      "recommend": ["Can you _____ a good movie for us?", "우리에게 좋은 영화 하나 추천해 줄 수 있어?"],
+      "appear": ["A rainbow began to _____ after the rain.", "비가 온 뒤 무지개가 나타나기 시작했다."],
+      "increase": ["The number of visitors will _____ this summer.", "이번 여름에 방문객 수가 증가할 것이다."],
+      "ignore": ["Please do not _____ the warning sign.", "경고 표지판을 무시하지 마세요."],
+      "discover": ["They hope to _____ a new island.", "그들은 새로운 섬을 발견하기를 희망한다."],
+      "achieve": ["If you try hard, you can _____ your goal.", "열심히 노력하면 목표를 성취할 수 있다."],
+      "agree": ["I completely _____ with your idea.", "나는 네 생각에 전적으로 동의해."],
+      "decide": ["We need to _____ where to go this weekend.", "이번 주말에 어디로 갈지 결정해야 한다."],
+      "habit": ["Reading every night is a great _____.", "매일 밤 독서하는 것은 훌륭한 습관이다."],
+      "prevent": ["Washing hands helps _____ many illnesses.", "손을 씻는 것은 많은 질병을 예방하는 데 도움이 된다."],
+      "volunteer": ["Many students decided to _____ at the shelter.", "많은 학생들이 보호소에서 자원봉사하기로 했다."],
+      "lie|거짓말; 거짓말하다": ["Never tell a _____ to your best friend.", "가장 친한 친구에게 절대 거짓말하지 마."],
+      "lie|눕다, 누워있다": ["I want to _____ on the sofa and rest.", "나는 소파에 누워서 쉬고 싶다."],
+      "content|내용물": ["Please check the _____ of the box first.", "먼저 상자의 내용물을 확인해 주세요."],
+      "content|만족한": ["She felt _____ with her test score.", "그녀는 자신의 시험 점수에 만족했다."],
+      "ruler|지배자": ["The wise _____ cared about the people.", "그 현명한 지배자는 백성들을 돌보았다."],
+      "ruler|자": ["Use a _____ to draw a straight line.", "직선을 그으려면 자를 사용해."],
+      "desert|사막": ["Camels can walk across the hot _____.", "낙타는 뜨거운 사막을 가로질러 걸을 수 있다."],
+      "desert|(도와주지 않고) 버리다": ["A true friend will never _____ you in danger.", "진정한 친구는 위험할 때 너를 버리지 않는다."]
+    };
+
+    function buildExample(item) {
+      const key2 = `${item.word}|${item.meaning}`;
+      if (CUSTOM_EXAMPLES[key2]) {
+        const [blank, ko] = CUSTOM_EXAMPLES[key2];
+        return { blank, full: blank.replace("_____", item.word), ko };
+      }
+      if (CUSTOM_EXAMPLES[item.word]) {
+        const [blank, ko] = CUSTOM_EXAMPLES[item.word];
+        return { blank, full: blank.replace("_____", item.word), ko };
+      }
+      const m = item.meaning || "";
+      if (m.includes("하다")) {
+        return {
+          blank: "We should learn how to _____ properly.",
+          full: `We should learn how to ${item.word} properly.`,
+          ko: `우리는 올바르게 '${m}'하는 법을 배워야 한다.`
+        };
+      }
+      if (m.endsWith("한") || m.endsWith("운") || m.endsWith("의") || m.endsWith("는")) {
+        return {
+          blank: "It was a very _____ moment for everyone.",
+          full: `It was a very ${item.word} moment for everyone.`,
+          ko: `그것은 모두에게 매우 '${m}' 순간이었다.`
+        };
+      }
+      return {
+        blank: "The teacher explained the meaning of the word _____.",
+        full: `The teacher explained the meaning of the word ${item.word}.`,
+        ko: `선생님께서 '${m}'라는 단어의 뜻을 설명해 주셨다.`
+      };
+    }
+
+    const HISTORY_KEY = "kyung_vocab_quiz_history_v2";
+    const TOTAL_QUESTIONS = 20;
+
+    let selectedLevel = "elem_56";
+    let loadedBank = { elem_56: null, mid_basic: null, mid_adv: null };
+    let currentQuiz = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function speakText(text) {
+      try {
+        if (!("speechSynthesis" in window)) return;
+        const u = new SpeechSynthesisUtterance(String(text || ""));
+        u.lang = "en-US";
+        u.rate = 0.92;
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    function showView(viewId) {
+      ["viewSetup", "viewQuiz", "viewResult", "viewHistory"].forEach(id => {
+        $(id).classList.toggle("hidden", id !== viewId);
+      });
+    }
+
+    function formatNow() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function getHistory() {
+      try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); }
+      catch { return []; }
+    }
+
+    function saveHistory(list) {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+      $("historyCount").textContent = list.length;
+    }
+
+    function renderLevels() {
+      const grid = $("levelGrid");
+      grid.innerHTML = "";
+      Object.values(LEVEL_CONFIG).forEach(cfg => {
+        const div = document.createElement("div");
+        div.className = "level-card" + (selectedLevel === cfg.key ? " active" : "");
+        div.innerHTML = `
+          <span class="badge">${cfg.badge}</span>
+          <div class="level-title">${cfg.title}</div>
+          <div class="level-desc">${cfg.desc}</div>
+        `;
+        div.onclick = () => {
+          selectedLevel = cfg.key;
+          renderLevels();
+          loadLevelData(cfg.key);
+        };
+        grid.appendChild(div);
+      });
+    }
+
+    async function loadLevelData(levelKey) {
+      const cfg = LEVEL_CONFIG[levelKey];
+      const status = $("loadStatus");
+      status.className = "status-bar";
+      status.textContent = `${cfg.file} 불러오는 중...`;
+
+      try {
+        if (loadedBank[levelKey] && loadedBank[levelKey].length) {
+          applyLoadedBank(levelKey, loadedBank[levelKey], "메모리 캐시");
+          return;
+        }
+        if (location.protocol !== "file:") {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 1800);
+          try {
+            const res = await fetch(cfg.file, { cache: "no-store", signal: controller.signal });
+            clearTimeout(timer);
+            if (res.ok) {
+              const data = await res.json();
+              const words = Array.isArray(data) ? data : (data.words || data[levelKey] || []);
+              if (words.length) {
+                loadedBank[levelKey] = words;
+                applyLoadedBank(levelKey, words, `외부 파일 (${cfg.file})`);
+                return;
+              }
+            }
+          } catch (_) {
+            clearTimeout(timer);
+          }
+        }
+        const fb = EMBEDDED_WORDS[levelKey] || [];
+        loadedBank[levelKey] = fb;
+        applyLoadedBank(levelKey, fb, levelKey === "elem_56" ? "내장 검증 단어장 (1~36강 전체)" : "내장 샘플 단어장 (로컬 JSON 불러오기 가능)", levelKey !== "elem_56");
+      } catch (err) {
+        const fb = EMBEDDED_WORDS[levelKey] || [];
+        loadedBank[levelKey] = fb;
+        applyLoadedBank(levelKey, fb, `오류 복구 내장 단어장 (${err.message})`, true);
+      }
+    }
+
+    function applyLoadedBank(levelKey, words, sourceText, isWarn = false) {
+      const days = words.map(w => Number(w.day || 1));
+      const minD = Math.min(...days);
+      const maxD = Math.max(...days);
+      $("startDay").min = minD; $("startDay").max = maxD;
+      $("endDay").min = minD; $("endDay").max = maxD;
+      $("startDay").value = minD; $("endDay").value = maxD;
+      const status = $("loadStatus");
+      status.className = "status-bar " + (isWarn ? "warn" : "ok");
+      status.textContent = `준비 완료: ${sourceText} · 총 ${words.length}단어 (${minD}~${maxD}강)`;
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function startQuiz() {
+      const allWords = loadedBank[selectedLevel] || [];
+      if (allWords.length < 4) { showNotice("출제할 단어가 최소 4개 이상 필요합니다."); return; }
+      let startDay = parseInt($("startDay").value, 10) || 1;
+      let endDay = parseInt($("endDay").value, 10) || startDay;
+      if (startDay > endDay) [startDay, endDay] = [endDay, startDay];
+
+      let pool = allWords.filter(w => w.day >= startDay && w.day <= endDay);
+      const autoFill = $("chkAutoFill").checked;
+      const targetCount = Math.min(TOTAL_QUESTIONS, autoFill ? allWords.length : pool.length);
+
+      if (pool.length === 0) { showNotice("선택한 단원 범위에 단어가 없습니다."); return; }
+      if (pool.length < TOTAL_QUESTIONS && autoFill) {
+        const usedIds = new Set(pool.map(w => w.id));
+        const extra = shuffle(allWords.filter(w => !usedIds.has(w.id)));
+        pool = pool.concat(extra.slice(0, TOTAL_QUESTIONS - pool.length));
+      }
+
+      const styleMode = $("quizStyle").value;
+      const stylePool = ["en_to_ko", "ko_to_en", "fill_blank"];
+      const selected = shuffle(pool).slice(0, targetCount);
+
+      const items = selected.map((target, idx) => {
+        const qType = styleMode === "mixed" ? stylePool[idx % stylePool.length] : styleMode;
+        const distractors = shuffle(
+          allWords.filter(w => w.id !== target.id && w.word !== target.word && w.meaning !== target.meaning)
+        ).slice(0, 3);
+        const options = shuffle([target, ...distractors]).map(opt => ({
+          id: opt.id, word: opt.word, meaning: opt.meaning, day: opt.day, isAnswer: opt.id === target.id
+        }));
+        return { target, qType, example: buildExample(target), options, pickedId: null };
+      });
+
+      currentQuiz = {
+        levelKey: selectedLevel, levelTitle: LEVEL_CONFIG[selectedLevel].title,
+        startDay, endDay, styleMode, items, index: 0, tempPicked: null
+      };
+
+      renderQuestion();
+      showView("viewQuiz");
+    }
+
+    function typeLabel(t) {
+      if (t === "ko_to_en") return "뜻 → 영단어";
+      if (t === "fill_blank") return "문장 빈칸 채우기";
+      return "영단어 → 뜻";
+    }
+
+    function renderQuestion() {
+      const q = currentQuiz.items[currentQuiz.index];
+      const total = currentQuiz.items.length;
+      $("quizMeta").textContent = `${currentQuiz.levelTitle} · ${currentQuiz.startDay}~${currentQuiz.endDay}강`;
+      $("quizProgressText").textContent = `${currentQuiz.index + 1} / ${total}`;
+      $("progressBar").style.width = `${((currentQuiz.index + 1) / total) * 100}%`;
+      $("qTypeBadge").textContent = typeLabel(q.qType);
+      setMascot("quizMascot", "idle", `Q${currentQuiz.index + 1}. 이 단어의 답은 뭘까?`);
+
+      const qContent = $("qContent");
+      qContent.innerHTML = "";
+      if (q.qType === "en_to_ko") {
+        qContent.innerHTML = `<div class="question-word"><span>${q.target.word}</span><button class="tts-btn" id="btnSpeakMain">🔊 발음</button></div>`;
+        $("btnSpeakMain").onclick = () => speakText(q.target.word);
+      } else if (q.qType === "ko_to_en") {
+        qContent.innerHTML = `<div class="question-word">${q.target.meaning}</div>`;
+      } else {
+        qContent.innerHTML = `<div class="question-sentence">${q.example.blank}</div><button class="tts-btn" id="btnSpeakSentence">🔊 문장 듣기 (정답 포함)</button>`;
+        $("btnSpeakSentence").onclick = () => speakText(q.example.full);
+      }
+
+      const wrap = $("choicesWrap");
+      wrap.innerHTML = "";
+      currentQuiz.tempPicked = null;
+      $("btnNextQuestion").disabled = true;
+      $("btnNextQuestion").textContent = currentQuiz.index === total - 1 ? "최종 제출" : "다음 문제";
+
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement("div");
+        btn.className = "choice";
+        const displayText = q.qType === "en_to_ko" ? opt.meaning : opt.word;
+        btn.innerHTML = `
+          <div class="choice-left">
+            <span class="choice-num">${i + 1}</span>
+            <span>${displayText}</span>
+          </div>
+          <button class="tts-btn" data-tts="${opt.word}">🔊</button>
+        `;
+        btn.querySelector("[data-tts]").onclick = (ev) => { ev.stopPropagation(); speakText(opt.word); };
+        btn.onclick = () => {
+          currentQuiz.tempPicked = opt.id;
+          Array.from(wrap.children).forEach(el => el.classList.remove("selected"));
+          btn.classList.add("selected");
+          $("btnNextQuestion").disabled = false;
+        };
+        wrap.appendChild(btn);
+      });
+    }
+
+    function confirmAndNext() {
+      if (!currentQuiz.tempPicked) return;
+      const q = currentQuiz.items[currentQuiz.index];
+      q.pickedId = currentQuiz.tempPicked;
+      if (currentQuiz.index < currentQuiz.items.length - 1) {
+        currentQuiz.index += 1;
+        renderQuestion();
+      } else {
+        finishQuiz("COMPLETE", currentQuiz.items);
+      }
+    }
+
+    function finishQuiz(status, itemsToSave) {
+      const answeredItems = itemsToSave.filter(it => it.pickedId !== null);
+      if (!answeredItems.length) {
+        showNotice("아직 선택한 문제가 없어 저장하지 않았습니다.");
+        showView("viewSetup");
+        return;
+      }
+      const correctCount = answeredItems.filter(it => it.pickedId === it.target.id).length;
+      const record = {
+        id: "R" + Date.now(), status, submittedAt: formatNow(),
+        levelKey: currentQuiz.levelKey, levelTitle: currentQuiz.levelTitle,
+        startDay: currentQuiz.startDay, endDay: currentQuiz.endDay,
+        totalPlanned: currentQuiz.items.length, total: answeredItems.length,
+        correct: correctCount, items: answeredItems
+      };
+      const hist = getHistory();
+      hist.unshift(record);
+      saveHistory(hist);
+      renderResult(record);
+      showView("viewResult");
+    }
+
+    function renderResult(record) {
+      const pct = Math.round((record.correct / Math.max(1, record.total)) * 100);
+      if (pct >= 90) setMascot("resultMascot", "happy", `${pct}점 돌파! 오늘 영단어 마스터야!`);
+      else if (pct >= 60) setMascot("resultMascot", "idle", `${pct}점! 잘했어, 헷갈린 단어만 한 번 더 볼까?`);
+      else setMascot("resultMascot", "sad", `${pct}점! 수고했어, 다시 풀면 금방 늘 거야!`);
+
+      const statusText = record.status === "PARTIAL" ? `중단 저장 (${record.total}/${record.totalPlanned || record.total}문제)` : "완료";
+      $("resMeta").innerHTML = `${record.levelTitle} · 범위: ${record.startDay}~${record.endDay}강 <span class="tag ${record.status === "PARTIAL" ? "tag-partial" : "tag-ok"}">${statusText}</span>`;
+      $("resTime").textContent = `최종 마무리 시간: ${record.submittedAt}`;
+      $("resScore").textContent = `${record.correct} / ${record.total}`;
+
+      const list = $("reviewList");
+      list.innerHTML = "";
+      record.items.forEach((it, idx) => {
+        const isCorrect = it.pickedId === it.target.id;
+        const div = document.createElement("div");
+        div.className = "review-item " + (isCorrect ? "correct" : "wrong");
+
+        const rows = it.options.map((opt, oi) => {
+          let cls = "", mark = "";
+          if (opt.isAnswer) { cls = "is-answer"; mark = "정답"; }
+          else if (opt.id === it.pickedId) { cls = "is-picked-wrong"; mark = "내 선택"; }
+          return `
+            <tr class="${cls}">
+              <td>${oi + 1}</td>
+              <td><strong>${opt.word}</strong> <button class="tts-btn" data-speak="${opt.word}">🔊</button></td>
+              <td>${opt.meaning}</td>
+              <td>${opt.day}강</td>
+              <td>${mark}</td>
+            </tr>
+          `;
+        }).join("");
+
+        div.innerHTML = `
+          <div class="review-head">
+            <div>
+              <strong>Q${idx + 1}. ${it.target.word}</strong>
+              <button class="tts-btn" data-speak="${it.target.word}">🔊</button>
+              <span class="tag tag-day">※ 출처: ${record.levelTitle} - ${it.target.day}강</span>
+              <span class="tag" style="background:#fdf2f8;color:#9d174d;">${typeLabel(it.qType)}</span>
+            </div>
+            <span class="tag ${isCorrect ? "tag-ok" : "tag-bad"}">${isCorrect ? "정답" : "오답"}</span>
+          </div>
+          <div class="example-box">
+            <div><strong>예문:</strong> ${it.example.full} <button class="tts-btn" data-speak="${it.example.full}">🔊</button></div>
+            <div style="color:var(--muted);">${it.example.ko}</div>
+          </div>
+          <table class="opt-table">
+            <thead>
+              <tr><th style="width:42px;">번호</th><th>영단어</th><th>뜻(해석)</th><th style="width:60px;">단원</th><th style="width:70px;">표시</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+        div.querySelectorAll("[data-speak]").forEach(b => { b.onclick = () => speakText(b.getAttribute("data-speak")); });
+        list.appendChild(div);
+      });
+    }
+
+    function renderHistory() {
+      const list = getHistory();
+      const wrap = $("historyList");
+      wrap.innerHTML = "";
+      if (!list.length) {
+        wrap.innerHTML = `<div style="color:var(--muted);text-align:center;padding:24px;">저장된 결과 기록이 없습니다.</div>`;
+        return;
+      }
+      list.forEach(rec => {
+        const div = document.createElement("div");
+        div.className = "history-item";
+        const badge = rec.status === "PARTIAL" ? `<span class="tag tag-partial">중단 저장 (${rec.total}/${rec.totalPlanned || rec.total})</span>` : `<span class="tag tag-ok">완료</span>`;
+        div.innerHTML = `
+          <div>
+            <div><strong>${rec.levelTitle}</strong> (${rec.startDay}~${rec.endDay}강) ${badge} · <strong style="color:var(--primary);">${rec.correct} / ${rec.total}</strong></div>
+            <div style="font-size:0.83rem;color:var(--muted);">최종 마무리 시간: ${rec.submittedAt}</div>
+          </div>
+          <div class="row" style="margin:0;">
+            <button class="btn" data-open="${rec.id}">상세 보기</button>
+            <button class="btn btn-danger" data-del="${rec.id}">삭제</button>
+          </div>
+        `;
+        div.querySelector(`[data-open="${rec.id}"]`).onclick = () => { renderResult(rec); showView("viewResult"); };
+        div.querySelector(`[data-del="${rec.id}"]`).onclick = () => {
+          const next = getHistory().filter(x => x.id !== rec.id);
+          saveHistory(next);
+          renderHistory();
+        };
+        wrap.appendChild(div);
+      });
+    }
+
+    $("btnQuitQuiz").onclick = () => $("quitModal").classList.remove("hidden");
+    $("btnQuitCancel").onclick = () => $("quitModal").classList.add("hidden");
+    $("btnQuitDiscard").onclick = () => { $("quitModal").classList.add("hidden"); showView("viewSetup"); };
+    $("btnQuitSave").onclick = () => {
+      $("quitModal").classList.add("hidden");
+      if (currentQuiz && currentQuiz.tempPicked) currentQuiz.items[currentQuiz.index].pickedId = currentQuiz.tempPicked;
+      finishQuiz("PARTIAL", currentQuiz ? currentQuiz.items : []);
+    };
+
+    $("btnStartQuiz").onclick = startQuiz;
+    $("btnNextQuestion").onclick = confirmAndNext;
+    $("btnRetake").onclick = () => showView("viewSetup");
+    $("btnNavSetup").onclick = () => showView("viewSetup");
+    $("btnNavHistory").onclick = () => { renderHistory(); showView("viewHistory"); };
+    $("btnResultToHistory").onclick = () => { renderHistory(); showView("viewHistory"); };
+    $("btnClearHistory").onclick = () => {
+      showConfirm("저장된 모든 결과 기록을 삭제할까요?", () => {
+        saveHistory([]);
+        renderHistory();
+      });
+    };
+    $("fileImportJson").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          const words = Array.isArray(data) ? data : (data.words || data[selectedLevel] || []);
+          if (!words.length) throw new Error("단어 데이터가 없습니다.");
+          loadedBank[selectedLevel] = words;
+          applyLoadedBank(selectedLevel, words, `직접 불러옴 (${file.name})`);
+        } catch (err) {
+          showNotice("JSON 파싱 실패: " + err.message);
+        }
+      };
+      reader.readAsText(file, "utf-8");
+    };
+
+    $("historyCount").textContent = getHistory().length;
+    setMascot("setupMascot", "idle", "안녕! 오늘도 영단어 20문제 도전해 볼까?");
+    renderLevels();
+    loadLevelData(selectedLevel);
+  </script>
+</body>
+</html>
