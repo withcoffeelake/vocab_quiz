@@ -18,15 +18,14 @@
       --bad: #b83a4d;
       --bad-bg: #fdecef;
       --line: #ead8e1;
-      --cream: #fff9f2;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
       background:
-        radial-gradient(circle at 15% 10%, rgba(255, 224, 236, 0.7), transparent 40%),
-        radial-gradient(circle at 85% 20%, rgba(223, 241, 255, 0.65), transparent 42%),
+        radial-gradient(circle at 15% 10%, rgba(255, 224, 236, 0.72), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(223, 241, 255, 0.68), transparent 42%),
         radial-gradient(#dfd0d8 1.3px, transparent 1.3px) var(--bg);
       background-size: 100% 100%, 100% 100%, 22px 22px;
       color: var(--ink);
@@ -58,7 +57,7 @@
       padding: 12px 16px; margin-bottom: 18px;
     }
     .bubble {
-      position: relative; background: #fff; border: 1.5px solid var(--line);
+      background: #fff; border: 1.5px solid var(--line);
       border-radius: 16px; padding: 11px 15px; font-size: 0.96rem; font-weight: 600;
       color: var(--ink); flex: 1;
     }
@@ -67,9 +66,7 @@
     .stage-btn {
       text-align: left; border: 1.5px solid var(--line); background: #fff;
       border-radius: 16px; padding: 14px; cursor: pointer; color: inherit;
-      transition: transform 0.12s ease, border-color 0.12s ease;
     }
-    .stage-btn:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--accent); }
     .stage-btn.active { border-color: var(--accent); background: var(--accent-soft); }
     .stage-btn:disabled { opacity: 0.58; cursor: not-allowed; background: #faf7f9; }
     .stage-title { font-weight: 800; margin-bottom: 4px; }
@@ -87,8 +84,8 @@
     .status.ok { background: var(--ok-bg); color: var(--ok); }
     .status.err { background: var(--bad-bg); color: var(--bad); }
     .btn {
-      border: none; border-radius: 13px; padding: 10px 17px;
-      font-size: 0.95rem; font-weight: 700; cursor: pointer;
+      border: none; border-radius: 13px; padding: 10px 16px;
+      font-size: 0.93rem; font-weight: 700; cursor: pointer;
     }
     .btn-primary { background: var(--accent); color: #fff; }
     .btn-primary:hover:not(:disabled) { background: var(--accent-dark); }
@@ -104,19 +101,33 @@
     .choice.ok { border-color: var(--ok); background: var(--ok-bg); }
     .choice.bad { border-color: var(--bad); background: var(--bad-bg); }
     .q-word { font-size: 1.5rem; font-weight: 800; margin: 10px 0; line-height: 1.38; }
-    .history-item {
-      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
-      padding: 11px 13px; border-bottom: 1px solid var(--line); font-size: 0.9rem;
+    .history-btn {
+      width: 100%; text-align: left; display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center; gap: 8px;
+      padding: 13px 15px; border: 1.5px solid var(--line); border-radius: 14px;
+      background: #fff; margin-bottom: 9px; cursor: pointer; color: inherit;
     }
-    .history-item:last-child { border-bottom: none; }
+    .history-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .review-q {
+      border: 1.5px solid var(--line); border-radius: 16px; padding: 15px;
+      margin-bottom: 12px; background: #fff;
+    }
+    .review-opt {
+      padding: 8px 11px; border-radius: 10px; border: 1px solid var(--line);
+      margin-top: 6px; font-size: 0.9rem; background: #fcf9fb;
+    }
+    .review-opt.ok { border-color: var(--ok); background: var(--ok-bg); font-weight: 700; }
+    .review-opt.bad { border-color: var(--bad); background: var(--bad-bg); }
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(55, 44, 51, 0.45);
-      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+      position: fixed; inset: 0; background: rgba(55, 44, 51, 0.48);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 60;
     }
     .modal-box {
-      width: 100%; max-width: 420px; background: var(--card); border: 1.5px solid var(--line);
-      border-radius: 20px; padding: 22px; box-shadow: 0 16px 38px rgba(0, 0, 0, 0.2);
+      width: 100%; max-width: 440px; max-height: 86vh; overflow-y: auto;
+      background: var(--card); border: 1.5px solid var(--line);
+      border-radius: 22px; padding: 22px; box-shadow: 0 18px 42px rgba(0, 0, 0, 0.22);
     }
+    .modal-box.wide { max-width: 780px; }
     .modal-actions { display: flex; flex-direction: column; gap: 9px; margin-top: 15px; }
     .hidden { display: none; }
   </style>
@@ -130,6 +141,7 @@
       </div>
       <div class="row">
         <span id="syncBadge" class="badge">자동 공유 준비중</span>
+        <button id="openHistoryBtn" class="btn btn-ghost" type="button">최근 기록 (0)</button>
         <button id="copyReadonlyBtn" class="btn btn-ghost" type="button">보기 전용 링크 복사</button>
       </div>
     </header>
@@ -182,7 +194,7 @@
     <section id="quizCard" class="card hidden">
       <div class="mascot-bar">
         <div id="quizMascot"></div>
-        <div id="quizBubble" class="bubble">차근차근 골라보자!</div>
+        <div id="quizBubble" class="bubble">차근차근 골라보자! 풉!</div>
       </div>
 
       <div class="row" style="justify-content:space-between;">
@@ -212,24 +224,18 @@
       <div id="wrongList" class="sub"></div>
       <div class="row" style="margin-top:14px;">
         <button id="retryBtn" class="btn btn-primary" type="button">다시 풀기</button>
+        <button id="reviewCurrentBtn" class="btn btn-ghost" type="button">전체 문제 해설 보기</button>
         <button id="homeBtn" class="btn btn-ghost" type="button">설정 화면</button>
       </div>
     </section>
-
-    <section class="card">
-      <div class="row" style="justify-content:space-between; margin-bottom:8px;">
-        <h2 style="margin:0;">공유된 최근 기록 (PC · 모바일 자동 동기화)</h2>
-        <button id="refreshSyncBtn" class="btn btn-ghost" type="button">새로고침</button>
-      </div>
-      <div id="historyBox" class="sub">기록을 불러오는 중...</div>
-    </section>
   </div>
 
-  <div id="stopModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="stopTitle">
+  <!-- 그만두기 3선택 모달 -->
+  <div id="stopModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-box">
       <div class="row" style="gap:10px; margin-bottom:8px;">
         <div id="modalMascot"></div>
-        <h2 id="stopTitle" style="margin:0;">퀴즈를 그만둘까요?</h2>
+        <h2 style="margin:0;">퀴즈를 그만둘까요?</h2>
       </div>
       <p id="stopSummary" class="sub" style="margin:4px 0 0;"></p>
       <div class="modal-actions">
@@ -237,6 +243,37 @@
         <button id="discardAndStopBtn" class="btn btn-warn" type="button">저장 안 하고 그만두기</button>
         <button id="cancelStopBtn" class="btn btn-ghost" type="button">취소 (계속 풀기)</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 최근 기록 리스트 모달 -->
+  <div id="historyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box wide">
+      <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+        <h2 style="margin:0;">최근 기록 (선택하면 전체 문제 해설 열림)</h2>
+        <div class="row">
+          <button id="refreshSyncBtn" class="btn btn-ghost" type="button">새로고침</button>
+          <button id="closeHistoryBtn" class="btn btn-ghost" type="button">닫기</button>
+        </div>
+      </div>
+      <div id="historyListBox" class="sub">기록을 불러오는 중...</div>
+    </div>
+  </div>
+
+  <!-- 기록 상세 복습 모달 -->
+  <div id="reviewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box wide">
+      <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+        <div>
+          <h2 id="reviewTitle" style="margin:0;">문제별 상세 해설</h2>
+          <div id="reviewMeta" class="sub"></div>
+        </div>
+        <div class="row">
+          <button id="backToHistoryBtn" class="btn btn-ghost" type="button">기록 목록</button>
+          <button id="closeReviewBtn" class="btn btn-ghost" type="button">닫기</button>
+        </div>
+      </div>
+      <div id="reviewBody"></div>
     </div>
   </div>
 
@@ -250,16 +287,14 @@
       const eyes = mood === "happy"
         ? '<path d="M31 44 Q35 39 39 44" fill="none" stroke="#372c33" stroke-width="3.2" stroke-linecap="round"/><path d="M61 44 Q65 39 69 44" fill="none" stroke="#372c33" stroke-width="3.2" stroke-linecap="round"/>'
         : '<circle cx="35" cy="44" r="4.3" fill="#372c33"/><circle cx="65" cy="44" r="4.3" fill="#372c33"/><circle cx="36.5" cy="42.5" r="1.4" fill="#fff"/><circle cx="66.5" cy="42.5" r="1.4" fill="#fff"/>';
-      return `
-        <svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
-          <ellipse cx="27" cy="28" rx="11" ry="15" transform="rotate(-18 27 28)" fill="#fffdfd" stroke="#5a4652" stroke-width="2.6"/>
-          <ellipse cx="73" cy="28" rx="11" ry="15" transform="rotate(18 73 28)" fill="#fffdfd" stroke="#5a4652" stroke-width="2.6"/>
-          <ellipse cx="50" cy="54" rx="34" ry="30" fill="#fffdfd" stroke="#5a4652" stroke-width="2.8"/>
-          <ellipse cx="28" cy="53" rx="6.5" ry="4" fill="#f7b6c8" opacity="0.75"/>
-          <ellipse cx="72" cy="53" rx="6.5" ry="4" fill="#f7b6c8" opacity="0.75"/>
-          ${eyes}
-          ${mouth}
-        </svg>`;
+      return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
+        <ellipse cx="27" cy="28" rx="11" ry="15" transform="rotate(-18 27 28)" fill="#fffdfd" stroke="#5a4652" stroke-width="2.6"/>
+        <ellipse cx="73" cy="28" rx="11" ry="15" transform="rotate(18 73 28)" fill="#fffdfd" stroke="#5a4652" stroke-width="2.6"/>
+        <ellipse cx="50" cy="54" rx="34" ry="30" fill="#fffdfd" stroke="#5a4652" stroke-width="2.8"/>
+        <ellipse cx="28" cy="53" rx="6.5" ry="4" fill="#f7b6c8" opacity="0.75"/>
+        <ellipse cx="72" cy="53" rx="6.5" ry="4" fill="#f7b6c8" opacity="0.75"/>
+        ${eyes}${mouth}
+      </svg>`;
     }
 
     document.getElementById("setupMascot").innerHTML = chiikawaSvg("happy", 64);
@@ -270,6 +305,8 @@
       file: "./elem_56.json",
       words: [],
       questions: [],
+      records: [],
+      lastSavedRecord: null,
       index: 0,
       selected: null,
       answered: false,
@@ -284,6 +321,8 @@
     const stopModal = document.getElementById("stopModal");
     const stopSummary = document.getElementById("stopSummary");
     const saveAndStopBtn = document.getElementById("saveAndStopBtn");
+    const historyModal = document.getElementById("historyModal");
+    const reviewModal = document.getElementById("reviewModal");
 
     function setStatus(msg, type = "") {
       statusBox.textContent = msg;
@@ -316,8 +355,7 @@
         const res = await fetch(`${state.file}?v=${Date.now()}`, { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const text = await res.text();
-        const data = JSON.parse(text);
-        applyWords(data, state.file);
+        applyWords(JSON.parse(text), state.file);
       } catch (err) {
         setStatus(`${state.file}을 찾지 못했거나 JSON이 깨졌습니다 (${err.message}). '로컬 JSON 직접 불러오기'를 사용해 주세요.`, "err");
         startBtn.disabled = true;
@@ -329,9 +367,7 @@
       const file = e.target.files?.[0];
       if (!file) return;
       try {
-        const text = await file.text();
-        const data = JSON.parse(text);
-        applyWords(data, file.name);
+        applyWords(JSON.parse(await file.text()), file.name);
       } catch (err) {
         alert(`JSON 파싱 실패: ${err.message}`);
       } finally {
@@ -384,36 +420,49 @@
         const options = shuffle([target, ...distractors]);
 
         let prompt = "알맞은 뜻을 고르세요.";
+        let modeLabel = "영→한";
         let display = target.word;
         let answerText = target.meaning;
         let getLabel = w => w.meaning;
 
         if (mode === "ko-en") {
           prompt = "알맞은 영단어를 고르세요.";
+          modeLabel = "한→영";
           display = target.meaning;
           answerText = target.word;
           getLabel = w => w.word;
         } else if (mode === "blank") {
           prompt = "문맥에 맞는 빈칸 영단어를 고르세요.";
+          modeLabel = "문장 빈칸";
           display = buildBlankSentence(target);
           answerText = target.word;
           getLabel = w => w.word;
         }
 
         return {
-          target, prompt, display, answerText,
-          options: options.map(o => ({ id: o.id, label: getLabel(o), isCorrect: o.id === target.id }))
+          target, prompt, modeLabel, display, answerText,
+          chosenId: null,
+          isCorrect: null,
+          options: options.map(o => ({
+            id: o.id,
+            word: o.word,
+            meaning: o.meaning,
+            day: o.day,
+            label: getLabel(o),
+            isCorrect: o.id === target.id
+          }))
         };
       });
     }
 
     function speakWord(word) {
-      if (!("speechSynthesis" in window)) return;
+      if (!("speechSynthesis" in window) || !word) return;
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(word);
       u.lang = "en-US";
       window.speechSynthesis.speak(u);
     }
+    window.speakQuizWord = speakWord;
 
     function renderQuestion() {
       const q = state.questions[state.index];
@@ -459,13 +508,16 @@
 
       if (!state.answered) {
         state.answered = true;
+        q.chosenId = state.selected.id;
+        q.isCorrect = Boolean(state.selected.isCorrect);
+
         const buttons = document.querySelectorAll("#choices .choice");
         buttons.forEach((btn, i) => {
           if (q.options[i].isCorrect) btn.classList.add("ok");
           else if (q.options[i].id === state.selected.id) btn.classList.add("bad");
         });
         const fb = document.getElementById("feedback");
-        if (state.selected.isCorrect) {
+        if (q.isCorrect) {
           state.score += 1;
           fb.textContent = `정답! ${q.target.word} — ${q.target.meaning}`;
           fb.className = "status ok";
@@ -488,6 +540,31 @@
         await finishQuiz(false);
       }
     });
+
+    function buildQuestionSnapshot(count) {
+      return state.questions.slice(0, count).map((q, i) => ({
+        no: i + 1,
+        modeLabel: q.modeLabel,
+        prompt: q.prompt,
+        display: q.display,
+        answerText: q.answerText,
+        chosenId: q.chosenId,
+        isCorrect: q.isCorrect,
+        target: {
+          id: q.target.id,
+          day: q.target.day,
+          word: q.target.word,
+          meaning: q.target.meaning
+        },
+        options: q.options.map(o => ({
+          id: o.id,
+          label: o.label,
+          word: o.word,
+          meaning: o.meaning,
+          isCorrect: o.isCorrect
+        }))
+      }));
+    }
 
     async function finishQuiz(isPartial = false) {
       document.getElementById("quizCard").classList.add("hidden");
@@ -513,19 +590,26 @@
       const d1 = document.getElementById("dayStart").value;
       const d2 = document.getElementById("dayEnd").value;
       const style = document.getElementById("styleSelect").value;
+      const snapshot = buildQuestionSnapshot(attempted);
 
       if (window.VocabAutoSync && attempted > 0) {
-        await window.VocabAutoSync.save({
-          stage: state.stage, dayRange: `${d1}~${d2}`, style,
-          score: state.score, total: attempted, partial: isPartial,
-          wrongIds: state.wrong.map(w => w.id)
+        const saved = await window.VocabAutoSync.save({
+          stage: state.stage,
+          dayRange: `${d1}~${d2}`,
+          style,
+          score: state.score,
+          total: attempted,
+          partial: isPartial,
+          wrongIds: state.wrong.map(w => w.id),
+          questions: snapshot
         });
+        state.lastSavedRecord = saved?.latest || null;
       }
     }
 
     function startQuiz() {
       state.questions = buildQuestions(20);
-      state.index = 0; state.score = 0; state.wrong = [];
+      state.index = 0; state.score = 0; state.wrong = []; state.lastSavedRecord = null;
       document.getElementById("setupCard").classList.add("hidden");
       document.getElementById("resultCard").classList.add("hidden");
       document.getElementById("quizCard").classList.remove("hidden");
@@ -540,6 +624,21 @@
       document.getElementById("resultCard").classList.add("hidden");
       document.getElementById("setupCard").classList.remove("hidden");
     });
+    document.getElementById("reviewCurrentBtn").addEventListener("click", () => {
+      if (state.lastSavedRecord) {
+        openReviewModal(state.lastSavedRecord, false);
+      } else {
+        openReviewModal({
+          stage: state.stage,
+          dayRange: `${document.getElementById("dayStart").value}~${document.getElementById("dayEnd").value}`,
+          score: state.score,
+          total: state.questions.length,
+          timestamp: Date.now(),
+          questions: buildQuestionSnapshot(state.questions.length)
+        }, false);
+      }
+    });
+
     document.getElementById("quitBtn").addEventListener("click", () => {
       if (!confirm("저장하지 않고 처음 설정 화면으로 돌아갈까요?")) return;
       document.getElementById("quizCard").classList.add("hidden");
@@ -566,6 +665,22 @@
     document.getElementById("cancelStopBtn").addEventListener("click", closeStopModal);
     stopModal.addEventListener("click", (e) => { if (e.target === stopModal) closeStopModal(); });
 
+    document.getElementById("openHistoryBtn").addEventListener("click", () => {
+      renderHistoryModal(state.records);
+      historyModal.classList.remove("hidden");
+      window.VocabAutoSync?.pull();
+    });
+    document.getElementById("closeHistoryBtn").addEventListener("click", () => historyModal.classList.add("hidden"));
+    historyModal.addEventListener("click", (e) => { if (e.target === historyModal) historyModal.classList.add("hidden"); });
+
+    document.getElementById("closeReviewBtn").addEventListener("click", () => reviewModal.classList.add("hidden"));
+    document.getElementById("backToHistoryBtn").addEventListener("click", () => {
+      reviewModal.classList.add("hidden");
+      renderHistoryModal(state.records);
+      historyModal.classList.remove("hidden");
+    });
+    reviewModal.addEventListener("click", (e) => { if (e.target === reviewModal) reviewModal.classList.add("hidden"); });
+
     document.getElementById("copyReadonlyBtn").addEventListener("click", async () => {
       const url = new URL(location.href);
       url.searchParams.set("readonly", "1");
@@ -573,23 +688,100 @@
       catch { prompt("아래 링크를 복사하세요:", url.toString()); }
     });
 
-    function renderHistory(list) {
-      const box = document.getElementById("historyBox");
-      if (!list || !list.length) { box.textContent = "아직 공유된 기록이 없습니다."; return; }
-      box.innerHTML = list.slice(0, 20).map(r => {
+    function renderHistoryModal(list) {
+      const box = document.getElementById("historyListBox");
+      if (!list || !list.length) {
+        box.textContent = "아직 공유된 기록이 없습니다.";
+        return;
+      }
+      box.innerHTML = list.slice(0, 30).map((r, idx) => {
         const dt = new Date(r.timestamp || Date.now()).toLocaleString("ko-KR");
         const tag = r.partial ? " · 중도종료" : "";
-        return `<div class="history-item">
-          <div><strong>${r.score} / ${r.total}점</strong>${tag} · ${r.stage || "elem_56"} (${r.dayRange || "1~36"}강)</div>
+        const detailTag = Array.isArray(r.questions) && r.questions.length ? "전체 해설 있음" : "요약 기록";
+        return `<button type="button" class="history-btn" data-rec-idx="${idx}">
+          <div>
+            <strong>${r.score} / ${r.total}점</strong>${tag} · ${r.stage || "elem_56"} (${r.dayRange || "1~36"}강)
+            <span class="badge" style="margin-left:6px;">${detailTag}</span>
+          </div>
           <div class="sub">${dt}</div>
+        </button>`;
+      }).join("");
+
+      box.querySelectorAll(".history-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const rec = state.records[Number(btn.dataset.recIdx)];
+          if (rec) openReviewModal(rec, true);
+        });
+      });
+    }
+
+    function openReviewModal(rec, fromHistory = true) {
+      historyModal.classList.add("hidden");
+      document.getElementById("backToHistoryBtn").classList.toggle("hidden", !fromHistory);
+      const dt = new Date(rec.timestamp || Date.now()).toLocaleString("ko-KR");
+      document.getElementById("reviewTitle").textContent = `${rec.score} / ${rec.total}점 · 문제별 해설`;
+      document.getElementById("reviewMeta").textContent =
+        `${rec.stage || "elem_56"} (${rec.dayRange || "1~36"}강) · ${dt}`;
+
+      const body = document.getElementById("reviewBody");
+      const qs = Array.isArray(rec.questions) ? rec.questions : [];
+      if (!qs.length) {
+        const wrongIds = Array.isArray(rec.wrongIds) ? rec.wrongIds : [];
+        const matched = state.words.filter(w => wrongIds.includes(w.id));
+        body.innerHTML = `<div class="status">이 기록은 문항 스냅샷 저장 전의 요약 기록입니다.</div>` +
+          (matched.length
+            ? `<div style="margin-top:12px;"><strong>오답 단어 뜻</strong>` +
+              matched.map(w => `<div class="review-opt bad"><strong>${w.word}</strong> (Day ${w.day}) — ${w.meaning}</div>`).join("") +
+              `</div>`
+            : `<p class="sub" style="margin-top:10px;">저장된 오답 ID가 없습니다.</p>`);
+        reviewModal.classList.remove("hidden");
+        return;
+      }
+
+      body.innerHTML = qs.map((q, i) => {
+        const verdict = q.isCorrect === true
+          ? '<span class="badge" style="background:var(--ok-bg);color:var(--ok);border-color:#b7e3cf;">정답</span>'
+          : q.isCorrect === false
+          ? '<span class="badge" style="background:var(--bad-bg);color:var(--bad);border-color:#f3c2ca;">오답</span>'
+          : '<span class="badge">미채점</span>';
+        const targetWord = q.target?.word || "";
+        const targetMeaning = q.target?.meaning || "";
+        const optsHtml = (q.options || []).map((o, oi) => {
+          const isChosen = q.chosenId === o.id;
+          const cls = o.isCorrect ? "review-opt ok" : (isChosen ? "review-opt bad" : "review-opt");
+          const mark = o.isCorrect ? " [정답]" : (isChosen ? " [내 선택]" : "");
+          return `<div class="${cls}">
+            ${oi + 1}. ${o.label}${mark}
+            <span class="sub"> · 단어: <strong>${o.word || ""}</strong> / 뜻: ${o.meaning || ""}</span>
+          </div>`;
+        }).join("");
+
+        return `<div class="review-q">
+          <div class="row" style="justify-content:space-between;">
+            <strong>문제 ${q.no || i + 1} · ${q.modeLabel || "퀴즈"}</strong>
+            <div class="row">
+              ${verdict}
+              <button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:0.8rem;" onclick="speakQuizWord('${targetWord.replace(/'/g, "\\'")}')">발음</button>
+            </div>
+          </div>
+          <div class="sub" style="margin-top:6px;">문제 설명: ${q.prompt || ""}</div>
+          <div style="font-size:1.15rem;font-weight:800;margin:6px 0;">${q.display || ""}</div>
+          <div class="status ok" style="margin-top:6px;">정답 해설: <strong>${targetWord}</strong> (Day ${q.target?.day || "-"}) — ${targetMeaning}</div>
+          ${optsHtml}
         </div>`;
       }).join("");
+
+      reviewModal.classList.remove("hidden");
     }
 
     window.addEventListener("vocab:results-updated", (e) => {
-      renderHistory(e.detail.results);
+      state.records = e.detail.results || [];
+      document.getElementById("openHistoryBtn").textContent = `최근 기록 (${state.records.length})`;
       document.getElementById("syncBadge").textContent =
         e.detail.readOnly ? "자동 공유 · 보기 전용" : "자동 공유 활성";
+      if (!historyModal.classList.contains("hidden")) {
+        renderHistoryModal(state.records);
+      }
     });
     document.getElementById("refreshSyncBtn").addEventListener("click", () => window.VocabAutoSync?.pull());
 
@@ -656,12 +848,13 @@
         profile: SHARED_PROFILE, stage: entry.stage || "elem_56", dayRange: entry.dayRange || "1~36",
         style: entry.style || "mixed", score: Number(entry.score) || 0, total: Number(entry.total) || 20,
         partial: Boolean(entry.partial), wrongIds: Array.isArray(entry.wrongIds) ? entry.wrongIds : [],
+        questions: Array.isArray(entry.questions) ? entry.questions : [],
         timestamp: now, updatedAt: now
       };
       const merged = mergeAndSort(readLocal(), [record]);
       writeLocal(merged); emit(merged);
       if (db && !IS_READ_ONLY) await setDoc(doc(db, COLLECTION_NAME, record.id), record, { merge: true });
-      return merged;
+      return { merged, latest: record };
     }
 
     window.VocabAutoSync = { pull, save, isReadOnly: IS_READ_ONLY };
