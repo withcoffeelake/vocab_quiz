@@ -71,6 +71,7 @@
     }
     .btn-primary { background: var(--accent); color: #fff; }
     .btn-ghost { background: #f2eaee; color: var(--ink); }
+    .btn-warn { background: #fdecef; color: var(--bad); border: 1px solid #f3c2ca; }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .choices { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 14px; }
     .choice {
@@ -80,7 +81,7 @@
     .choice.selected { border-color: var(--accent); background: var(--accent-soft); }
     .choice.ok { border-color: var(--ok); background: var(--ok-bg); }
     .choice.bad { border-color: var(--bad); background: var(--bad-bg); }
-    .q-word { font-size: 1.6rem; font-weight: 800; margin: 8px 0; }
+    .q-word { font-size: 1.5rem; font-weight: 800; margin: 8px 0; line-height: 1.35; }
     .history-item {
       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
       padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 0.9rem;
@@ -152,13 +153,16 @@
       <div id="choices" class="choices"></div>
       <div id="feedback" class="status hidden"></div>
       <div class="row" style="margin-top:14px; justify-content:space-between;">
-        <button id="quitBtn" class="btn btn-ghost" type="button">처음으로</button>
+        <div class="row">
+          <button id="quitBtn" class="btn btn-ghost" type="button">처음으로</button>
+          <button id="stopBtn" class="btn btn-warn" type="button">그만두기</button>
+        </div>
         <button id="nextBtn" class="btn btn-primary" disabled type="button">다음 문제</button>
       </div>
     </section>
 
     <section id="resultCard" class="card hidden">
-      <h2>퀴즈 결과</h2>
+      <h2 id="resultTitle">퀴즈 결과</h2>
       <p id="scoreText" style="font-size:1.25rem; font-weight:800;"></p>
       <div id="wrongList" class="sub"></div>
       <div class="row" style="margin-top:14px;">
@@ -257,6 +261,23 @@
       return a;
     }
 
+    function buildBlankSentence(target) {
+      if (typeof target.example === "string" && target.example.trim()) {
+        const re = new RegExp(`\\b${target.word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+        if (re.test(target.example)) {
+          return target.example.replace(re, "_____");
+        }
+      }
+      const templates = [
+        "The teacher asked us to focus on _____.",
+        "Nobody expected _____ in this situation.",
+        "You can understand _____ better with context.",
+        "They decided to handle _____ carefully."
+      ];
+      const idx = (Number(target.day) || 1) % templates.length;
+      return templates[idx];
+    }
+
     function buildQuestions(count = 20) {
       const d1 = Math.max(1, Number(document.getElementById("dayStart").value) || 1);
       const d2 = Math.max(d1, Number(document.getElementById("dayEnd").value) || 36);
@@ -291,8 +312,8 @@
           answerText = target.word;
           getLabel = w => w.word;
         } else if (mode === "blank") {
-          prompt = `뜻(${target.meaning})에 맞는 빈칸 단어를 고르세요.`;
-          display = `I need to ____ this today. (${target.meaning})`;
+          prompt = "문맥에 맞는 빈칸 영단어를 고르세요. (힌트 없음)";
+          display = buildBlankSentence(target);
           answerText = target.word;
           getLabel = w => w.word;
         }
@@ -379,16 +400,22 @@
         state.index += 1;
         renderQuestion();
       } else {
-        await finishQuiz();
+        await finishQuiz(false);
       }
     });
 
-    async function finishQuiz() {
+    async function finishQuiz(isPartial = false) {
       document.getElementById("quizCard").classList.add("hidden");
       document.getElementById("resultCard").classList.remove("hidden");
 
-      const total = state.questions.length;
-      document.getElementById("scoreText").textContent = `${state.score} / ${total}점`;
+      const attempted = state.answered ? state.index + 1 : state.index;
+      const total = isPartial ? Math.max(attempted, 1) : state.questions.length;
+
+      document.getElementById("resultTitle").textContent = isPartial ? "중도 종료 결과" : "퀴즈 결과";
+      document.getElementById("scoreText").textContent = isPartial
+        ? `${state.score} / ${attempted}문제 정답 (전체 ${state.questions.length}문제 중 ${attempted}문제 풀이)`
+        : `${state.score} / ${total}점`;
+
       document.getElementById("wrongList").textContent = state.wrong.length
         ? "오답: " + state.wrong.map(w => `${w.word}(${w.meaning})`).join(", ")
         : "틀린 문제가 없습니다!";
@@ -397,13 +424,14 @@
       const d2 = document.getElementById("dayEnd").value;
       const style = document.getElementById("styleSelect").value;
 
-      if (window.VocabAutoSync) {
+      if (window.VocabAutoSync && attempted > 0) {
         await window.VocabAutoSync.save({
           stage: state.stage,
           dayRange: `${d1}~${d2}`,
           style,
           score: state.score,
-          total,
+          total: attempted,
+          partial: isPartial,
           wrongIds: state.wrong.map(w => w.id)
         });
       }
@@ -427,8 +455,23 @@
       document.getElementById("setupCard").classList.remove("hidden");
     });
     document.getElementById("quitBtn").addEventListener("click", () => {
+      if (!confirm("저장하지 않고 처음 설정 화면으로 돌아갈까요?")) return;
       document.getElementById("quizCard").classList.add("hidden");
       document.getElementById("setupCard").classList.remove("hidden");
+    });
+    document.getElementById("stopBtn").addEventListener("click", async () => {
+      const attempted = state.answered ? state.index + 1 : state.index;
+      if (attempted === 0) {
+        if (confirm("아직 푼 문제가 없습니다. 설정 화면으로 돌아갈까요?")) {
+          document.getElementById("quizCard").classList.add("hidden");
+          document.getElementById("setupCard").classList.remove("hidden");
+        }
+        return;
+      }
+      const saveAndQuit = confirm(`지금까지 ${attempted}문제 중 ${state.score}문제 맞혔습니다.\n기록을 저장하고 그만둘까요?`);
+      if (saveAndQuit) {
+        await finishQuiz(true);
+      }
     });
 
     document.getElementById("copyReadonlyBtn").addEventListener("click", async () => {
@@ -450,8 +493,9 @@
       }
       box.innerHTML = list.slice(0, 20).map(r => {
         const dt = new Date(r.timestamp || Date.now()).toLocaleString("ko-KR");
+        const tag = r.partial ? " · 중도종료" : "";
         return `<div class="history-item">
-          <div><strong>${r.score} / ${r.total}점</strong> · ${r.stage || "elem_56"} (${r.dayRange || "1~36"}강)</div>
+          <div><strong>${r.score} / ${r.total}점</strong>${tag} · ${r.stage || "elem_56"} (${r.dayRange || "1~36"}강)</div>
           <div class="sub">${dt}</div>
         </div>`;
       }).join("");
@@ -549,6 +593,7 @@
         style: entry.style || "mixed",
         score: Number(entry.score) || 0,
         total: Number(entry.total) || 20,
+        partial: Boolean(entry.partial),
         wrongIds: Array.isArray(entry.wrongIds) ? entry.wrongIds : [],
         timestamp: now,
         updatedAt: now
