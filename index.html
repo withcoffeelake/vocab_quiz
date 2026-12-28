@@ -87,6 +87,15 @@
       padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 0.9rem;
     }
     .history-item:last-child { border-bottom: none; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(43, 35, 41, 0.45);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-box {
+      width: 100%; max-width: 420px; background: var(--card); border: 1.5px solid var(--line);
+      border-radius: 18px; padding: 20px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+    }
+    .modal-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
     .hidden { display: none; }
   </style>
 </head>
@@ -180,6 +189,18 @@
     </section>
   </div>
 
+  <div id="stopModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="stopTitle">
+    <div class="modal-box">
+      <h2 id="stopTitle">퀴즈를 그만둘까요?</h2>
+      <p id="stopSummary" class="sub" style="margin:6px 0 0;"></p>
+      <div class="modal-actions">
+        <button id="saveAndStopBtn" class="btn btn-primary" type="button">저장 후 그만두기</button>
+        <button id="discardAndStopBtn" class="btn btn-warn" type="button">저장 안 하고 그만두기</button>
+        <button id="cancelStopBtn" class="btn btn-ghost" type="button">취소 (계속 풀기)</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const state = {
       stage: "elem_56",
@@ -197,6 +218,9 @@
     const startBtn = document.getElementById("startBtn");
     const importBtn = document.getElementById("importBtn");
     const fileInput = document.getElementById("fileInput");
+    const stopModal = document.getElementById("stopModal");
+    const stopSummary = document.getElementById("stopSummary");
+    const saveAndStopBtn = document.getElementById("saveAndStopBtn");
 
     function setStatus(msg, type = "") {
       statusBox.textContent = msg;
@@ -448,6 +472,10 @@
       renderQuestion();
     }
 
+    function closeStopModal() {
+      stopModal.classList.add("hidden");
+    }
+
     startBtn.addEventListener("click", startQuiz);
     document.getElementById("retryBtn").addEventListener("click", startQuiz);
     document.getElementById("homeBtn").addEventListener("click", () => {
@@ -459,19 +487,28 @@
       document.getElementById("quizCard").classList.add("hidden");
       document.getElementById("setupCard").classList.remove("hidden");
     });
-    document.getElementById("stopBtn").addEventListener("click", async () => {
+    document.getElementById("stopBtn").addEventListener("click", () => {
       const attempted = state.answered ? state.index + 1 : state.index;
-      if (attempted === 0) {
-        if (confirm("아직 푼 문제가 없습니다. 설정 화면으로 돌아갈까요?")) {
-          document.getElementById("quizCard").classList.add("hidden");
-          document.getElementById("setupCard").classList.remove("hidden");
-        }
-        return;
-      }
-      const saveAndQuit = confirm(`지금까지 ${attempted}문제 중 ${state.score}문제 맞혔습니다.\n기록을 저장하고 그만둘까요?`);
-      if (saveAndQuit) {
-        await finishQuiz(true);
-      }
+      stopSummary.textContent = attempted > 0
+        ? `지금까지 ${attempted}문제 중 ${state.score}문제를 맞혔습니다. 어떻게 종료할까요?`
+        : "아직 푼 문제가 없습니다. 저장할 기록이 없습니다.";
+      saveAndStopBtn.disabled = attempted === 0;
+      stopModal.classList.remove("hidden");
+    });
+    saveAndStopBtn.addEventListener("click", async () => {
+      closeStopModal();
+      const attempted = state.answered ? state.index + 1 : state.index;
+      if (attempted === 0) return;
+      await finishQuiz(true);
+    });
+    document.getElementById("discardAndStopBtn").addEventListener("click", () => {
+      closeStopModal();
+      document.getElementById("quizCard").classList.add("hidden");
+      document.getElementById("setupCard").classList.remove("hidden");
+    });
+    document.getElementById("cancelStopBtn").addEventListener("click", closeStopModal);
+    stopModal.addEventListener("click", (e) => {
+      if (e.target === stopModal) closeStopModal();
     });
 
     document.getElementById("copyReadonlyBtn").addEventListener("click", async () => {
