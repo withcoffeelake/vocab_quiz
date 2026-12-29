@@ -142,4 +142,848 @@
       display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
       font-size: 0.95rem; line-height: 1.45;
     }
-    .review-opt-row .meaning
+    .review-opt-row .meaning { color: #5f505a; }
+    .review-explain { margin-top: 8px; font-size: 0.93rem; color: #51434c; line-height: 1.5; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(55, 44, 51, 0.48);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 60;
+    }
+    .modal-box {
+      width: 100%; max-width: 440px;
+      background: var(--card); border: 1.5px solid var(--line);
+      border-radius: 22px; padding: 22px; box-shadow: 0 18px 42px rgba(0, 0, 0, 0.22);
+    }
+    .modal-actions { display: flex; flex-direction: column; gap: 9px; margin-top: 15px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>경선식 영단어 퀴즈</h1>
+        <div class="sub">초등 5~6학년 (elem_56.json 연동) · 중학 기본 · 중학 완성</div>
+      </div>
+      <div class="row">
+        <span id="syncBadge" class="badge">자동 공유 준비중</span>
+        <button id="openHistoryBtn" class="btn btn-ghost" type="button">최근 기록 (0)</button>
+        <button id="copyReadonlyBtn" class="btn btn-ghost" type="button">보기 전용 링크 복사</button>
+      </div>
+    </header>
+
+    <!-- 1. 설정 첫 화면 -->
+    <section id="setupCard" class="card">
+      <div class="mascot-bar">
+        <div id="setupMascot"></div>
+        <div class="bubble">안녕! 오늘도 먼작귀랑 영단어 20문제 도전해 볼까?</div>
+      </div>
+
+      <h2>1. 단계 선택</h2>
+      <div class="stages">
+        <button class="stage-btn active" data-stage="elem_56" data-file="./elem_56.json" type="button">
+          <div class="stage-title">1단계 · 초등 5~6학년</div>
+          <div class="stage-desc">elem_56.json · 1~36강</div>
+        </button>
+        <button class="stage-btn" data-stage="mid_basic" data-file="./mid_basic.json" disabled type="button">
+          <div class="stage-title">2단계 · 중학 기본</div>
+          <div class="stage-desc">mid_basic.json (준비중)</div>
+        </button>
+        <button class="stage-btn" data-stage="mid_adv" data-file="./mid_adv.json" disabled type="button">
+          <div class="stage-title">3단계 · 중학 완성</div>
+          <div class="stage-desc">mid_adv.json (준비중)</div>
+        </button>
+      </div>
+
+      <h2 style="margin-top:18px;">2. 출제 단원(Day) 범위</h2>
+      <div class="row">
+        <label>시작 <input id="dayStart" type="number" min="1" max="36" value="1" style="width:78px;" /></label>
+        <label>끝 <input id="dayEnd" type="number" min="1" max="36" value="36" style="width:78px;" /></label>
+        <label>스타일
+          <select id="styleSelect">
+            <option value="mixed">혼합 출제 (영→한 + 한→영 + 빈칸)</option>
+            <option value="en-ko">영→한</option>
+            <option value="ko-en">한→영</option>
+            <option value="blank">문장 빈칸</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="statusBox" class="status">./elem_56.json 불러오는 중...</div>
+
+      <div class="row" style="margin-top:14px;">
+        <button id="startBtn" class="btn btn-primary" disabled type="button">20문제 출제 시작</button>
+        <button id="importBtn" class="btn btn-ghost" type="button">로컬 JSON 직접 불러오기</button>
+        <input id="fileInput" type="file" accept=".json,application/json" class="hidden" />
+      </div>
+    </section>
+
+    <!-- 2. 문제 풀이 화면 -->
+    <section id="quizCard" class="card hidden">
+      <div class="mascot-bar">
+        <div id="quizMascot"></div>
+        <div id="quizBubble" class="bubble">차근차근 골라보자!</div>
+      </div>
+
+      <div class="row" style="justify-content:space-between;">
+        <strong id="qProgress">문제 1 / 20</strong>
+        <button id="ttsBtn" class="btn btn-ghost" type="button">🔊 발음 듣기</button>
+      </div>
+      <div id="qPrompt" class="sub" style="margin-top:8px;"></div>
+      <div id="qWord" class="q-word"></div>
+      <div id="choices" class="choices"></div>
+      <div id="feedback" class="status hidden"></div>
+      <div class="row" style="margin-top:14px; justify-content:space-between;">
+        <div class="row">
+          <button id="quitBtn" class="btn btn-ghost" type="button">처음으로</button>
+          <button id="stopBtn" class="btn btn-warn" type="button">그만두기</button>
+        </div>
+        <button id="nextBtn" class="btn btn-primary" disabled type="button">다음 문제</button>
+      </div>
+    </section>
+
+    <!-- 3. 최근 기록 목록 화면 -->
+    <section id="historyCard" class="card hidden">
+      <div class="row" style="justify-content:space-between; margin-bottom:14px;">
+        <div class="row">
+          <div id="historyMascot"></div>
+          <div>
+            <h2 style="margin:0;">최근 기록 목록</h2>
+            <div class="sub">기록을 선택하면 전체 문제와 보기 뜻, 해설 화면으로 이동합니다.</div>
+          </div>
+        </div>
+        <div class="row">
+          <button id="refreshSyncBtn" class="btn btn-ghost" type="button">새로고침</button>
+          <button id="historyHomeBtn" class="btn btn-ghost" type="button">첫 화면으로</button>
+        </div>
+      </div>
+      <div id="historyListBox" class="sub">기록을 불러오는 중...</div>
+    </section>
+
+    <!-- 4. 결과 / 문항별 상세 해설 화면 -->
+    <section id="reviewCard" class="card hidden">
+      <div class="row" style="justify-content:space-between; gap:12px;">
+        <div class="row">
+          <div id="reviewMascot"></div>
+          <div>
+            <h2 id="reviewTitle" style="margin:0; font-size:1.2rem;">퀴즈 결과</h2>
+            <div id="reviewMeta" class="sub"></div>
+          </div>
+        </div>
+        <div class="row">
+          <button id="deleteRecordBtn" class="btn btn-warn hidden" type="button">이 기록 삭제</button>
+          <button id="reviewHomeBtn" class="btn btn-ghost" type="button">첫 화면으로</button>
+          <button id="reviewListBtn" class="btn btn-ghost" type="button">결과 목록</button>
+        </div>
+      </div>
+
+      <div id="reviewSummary" class="summary-grid"></div>
+
+      <h2 style="margin-top:6px;">문항별 세부 결과</h2>
+      <div id="reviewBody"></div>
+    </section>
+  </div>
+
+  <!-- 그만두기 3선택 모달 -->
+  <div id="stopModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="row" style="gap:10px; margin-bottom:8px;">
+        <div id="modalMascot"></div>
+        <h2 style="margin:0;">퀴즈를 그만둘까요?</h2>
+      </div>
+      <p id="stopSummary" class="sub" style="margin:4px 0 0;"></p>
+      <div class="modal-actions">
+        <button id="saveAndStopBtn" class="btn btn-primary" type="button">저장 후 그만두기</button>
+        <button id="discardAndStopBtn" class="btn btn-warn" type="button">저장 안 하고 그만두기</button>
+        <button id="cancelStopBtn" class="btn btn-ghost" type="button">취소 (계속 풀기)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function chiikawaSvg(mood = "idle", size = 56) {
+      const mouth = mood === "happy"
+        ? '<path d="M40 53 Q50 64 60 53" fill="none" stroke="#4a3540" stroke-width="3.4" stroke-linecap="round"/>'
+        : mood === "sad"
+        ? '<path d="M41 59 Q50 49 59 59" fill="none" stroke="#4a3540" stroke-width="3.4" stroke-linecap="round"/>'
+        : '<path d="M43 54 Q50 60 57 54" fill="none" stroke="#4a3540" stroke-width="3.2" stroke-linecap="round"/>';
+      const eyes = mood === "happy"
+        ? '<path d="M31 44 Q35 39 39 44" fill="none" stroke="#372c33" stroke-width="3.2" stroke-linecap="round"/><path d="M61 44 Q65 39 69 44" fill="none" stroke="#372c33" stroke-width="3.2" stroke-linecap="round"/>'
+        : '<circle cx="35" cy="44" r="4.3" fill="#372c33"/><circle cx="65" cy="44" r="4.3" fill="#372c33"/><circle cx="36.5" cy="42.5" r="1.4" fill="#fff"/><circle cx="66.5" cy="42.5" r="1.4" fill="#fff"/>';
+      return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
+        <ellipse cx="27" cy="28" rx="11" ry="15" transform="rotate(-18 27 28)" fill="#fffdfd" stroke="#5a4652" stroke-width="2.6"/>
+        <ellipse cx="73" cy="28" rx="11" ry="15" transform="rotate(18 73 28)" fill="#fffdfd" stroke="#5a4652" stroke-width="2.6"/>
+        <ellipse cx="50" cy="54" rx="34" ry="30" fill="#fffdfd" stroke="#5a4652" stroke-width="2.8"/>
+        <ellipse cx="28" cy="53" rx="6.5" ry="4" fill="#f7b6c8" opacity="0.75"/>
+        <ellipse cx="72" cy="53" rx="6.5" ry="4" fill="#f7b6c8" opacity="0.75"/>
+        ${eyes}${mouth}
+      </svg>`;
+    }
+
+    function renderMascotsSafe() {
+      const map = [
+        ["setupMascot", "happy", 64],
+        ["historyMascot", "idle", 48],
+        ["modalMascot", "sad", 46]
+      ];
+      for (const [id, mood, size] of map) {
+        const el = document.getElementById(id);
+        if (el && typeof chiikawaSvg === "function") {
+          el.innerHTML = chiikawaSvg(mood, size);
+        }
+      }
+    }
+
+    const state = {
+      stage: "elem_56",
+      file: "./elem_56.json",
+      words: [],
+      questions: [],
+      records: [],
+      currentReviewRecord: null,
+      index: 0,
+      selected: null,
+      answered: false,
+      score: 0,
+      wrong: []
+    };
+
+    const views = {
+      setup: document.getElementById("setupCard"),
+      quiz: document.getElementById("quizCard"),
+      history: document.getElementById("historyCard"),
+      review: document.getElementById("reviewCard")
+    };
+
+    function showView(name) {
+      Object.entries(views).forEach(([key, el]) => {
+        el.classList.toggle("hidden", key !== name);
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    const statusBox = document.getElementById("statusBox");
+    const startBtn = document.getElementById("startBtn");
+    const importBtn = document.getElementById("importBtn");
+    const fileInput = document.getElementById("fileInput");
+    const stopModal = document.getElementById("stopModal");
+    const stopSummary = document.getElementById("stopSummary");
+    const saveAndStopBtn = document.getElementById("saveAndStopBtn");
+
+    function setStatus(msg, type = "") {
+      statusBox.textContent = msg;
+      statusBox.className = `status ${type}`.trim();
+    }
+
+    function applyWords(list, sourceLabel) {
+      if (!Array.isArray(list) || !list.length) {
+        setStatus(`${sourceLabel}에 단어 배열이 비어 있습니다.`, "err");
+        startBtn.disabled = true;
+        return;
+      }
+      state.words = list.filter(w => w && w.word && w.meaning);
+      const days = state.words.map(w => Number(w.day) || 1);
+      const minD = Math.min(...days);
+      const maxD = Math.max(...days);
+      document.getElementById("dayStart").min = minD;
+      document.getElementById("dayStart").max = maxD;
+      document.getElementById("dayEnd").min = minD;
+      document.getElementById("dayEnd").max = maxD;
+      document.getElementById("dayStart").value = minD;
+      document.getElementById("dayEnd").value = maxD;
+      setStatus(`${sourceLabel} 로드 완료: 총 ${state.words.length}단어 (${minD}~${maxD}강)`, "ok");
+      startBtn.disabled = false;
+    }
+
+    async function loadRemoteWords() {
+      setStatus(`${state.file} 불러오는 중...`);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+        const res = await fetch(`${state.file}?v=${Date.now()}`, {
+          cache: "no-store",
+          signal: controller.signal
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        applyWords(data, state.file);
+      } catch (err) {
+        const reason =
+          err?.name === "AbortError"
+            ? "응답 시간 초과(8초)"
+            : err?.message || "불러오기 실패";
+        setStatus(
+          `${state.file}을 불러오지 못했습니다 (${reason}). 같은 경로에 파일이 있는지 확인하거나 '로컬 JSON 직접 불러오기'를 사용해 주세요.`,
+          "err"
+        );
+        startBtn.disabled = true;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    importBtn.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        applyWords(JSON.parse(await file.text()), file.name);
+      } catch (err) {
+        alert(`JSON 파싱 실패: ${err.message}`);
+      } finally {
+        fileInput.value = "";
+      }
+    });
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function buildBlankSentence(target) {
+      if (typeof target.example === "string" && target.example.trim()) {
+        const re = new RegExp(`\\b${target.word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+        if (re.test(target.example)) return target.example.replace(re, "_____");
+      }
+      const templates = [
+        "The teacher asked us to focus on _____.",
+        "Nobody expected _____ in this situation.",
+        "You can understand _____ better with context.",
+        "They decided to handle _____ carefully."
+      ];
+      return templates[(Number(target.day) || 1) % templates.length];
+    }
+
+    function buildQuestions(count = 20) {
+      const d1 = Math.max(1, Number(document.getElementById("dayStart").value) || 1);
+      const d2 = Math.max(d1, Number(document.getElementById("dayEnd").value) || 36);
+      let pool = state.words.filter(w => {
+        const d = Number(w.day) || 1;
+        return d >= d1 && d <= d2;
+      });
+      if (pool.length < 4) pool = state.words.slice();
+
+      const style = document.getElementById("styleSelect").value;
+      const picked = [];
+      while (picked.length < count) picked.push(...shuffle(pool));
+      const targets = picked.slice(0, count);
+
+      return targets.map(target => {
+        const mode = style === "mixed"
+          ? ["en-ko", "ko-en", "blank"][Math.floor(Math.random() * 3)]
+          : style;
+        const distractors = shuffle(state.words.filter(w => w.id !== target.id)).slice(0, 3);
+        const options = shuffle([target, ...distractors]);
+
+        let prompt = "알맞은 뜻을 고르세요.";
+        let modeLabel = "영→한";
+        let display = target.word;
+        let answerText = target.meaning;
+        let getLabel = w => w.meaning;
+
+        if (mode === "ko-en") {
+          prompt = "알맞은 영단어를 고르세요.";
+          modeLabel = "한→영";
+          display = target.meaning;
+          answerText = target.word;
+          getLabel = w => w.word;
+        } else if (mode === "blank") {
+          prompt = "문맥에 맞는 빈칸 영단어를 고르세요.";
+          modeLabel = "문장 빈칸";
+          display = buildBlankSentence(target);
+          answerText = target.word;
+          getLabel = w => w.word;
+        }
+
+        const explanation = mode === "blank"
+          ? `문맥상 '${target.word}'(${target.meaning})가 가장 알맞습니다.`
+          : mode === "ko-en"
+          ? `'${target.meaning}'의 뜻을 가진 영단어는 '${target.word}'(Day ${target.day})입니다.`
+          : `'${target.word}'(Day ${target.day})의 뜻은 '${target.meaning}'입니다.`;
+
+        return {
+          mode, modeLabel, target, prompt, display, answerText, explanation,
+          chosenId: null,
+          chosenLabel: "",
+          isCorrect: null,
+          options: options.map(o => ({
+            id: o.id,
+            word: o.word,
+            meaning: o.meaning,
+            day: o.day,
+            label: getLabel(o),
+            isCorrect: o.id === target.id
+          }))
+        };
+      });
+    }
+
+    function speakText(text) {
+      if (!("speechSynthesis" in window) || !text) return;
+      const clean = String(text).replace(/_{2,}/g, "blank");
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(clean);
+      u.lang = "en-US";
+      window.speechSynthesis.speak(u);
+    }
+    window.speakQuizText = speakText;
+
+    function renderQuestion() {
+      const q = state.questions[state.index];
+      state.selected = null;
+      state.answered = false;
+
+      document.getElementById("quizMascot").innerHTML = chiikawaSvg("idle", 56);
+      document.getElementById("quizBubble").textContent = "차근차근 골라보자!";
+      document.getElementById("qProgress").textContent = `문제 ${state.index + 1} / ${state.questions.length}`;
+      document.getElementById("qPrompt").textContent = q.prompt;
+      document.getElementById("qWord").textContent = q.display;
+      document.getElementById("feedback").className = "status hidden";
+      document.getElementById("nextBtn").disabled = true;
+      document.getElementById("nextBtn").textContent =
+        state.index === state.questions.length - 1 ? "결과 보기" : "다음 문제";
+
+      const choicesEl = document.getElementById("choices");
+      choicesEl.innerHTML = "";
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice";
+
+        const labelSpan = document.createElement("span");
+        labelSpan.textContent = `${idx + 1}. ${opt.label}`;
+        btn.appendChild(labelSpan);
+
+        if (q.mode !== "en-ko") {
+          const ttsBtn = document.createElement("span");
+          ttsBtn.className = "tts-icon";
+          ttsBtn.textContent = "🔊";
+          ttsBtn.title = "발음 듣기";
+          ttsBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            speakText(opt.word);
+          });
+          btn.appendChild(ttsBtn);
+        }
+
+        btn.addEventListener("click", () => {
+          if (state.answered) return;
+          state.selected = opt;
+          choicesEl.querySelectorAll(".choice").forEach(b => b.classList.remove("selected"));
+          btn.classList.add("selected");
+          document.getElementById("nextBtn").disabled = false;
+        });
+        choicesEl.appendChild(btn);
+      });
+    }
+
+    document.getElementById("ttsBtn").addEventListener("click", () => {
+      const q = state.questions[state.index];
+      if (!q) return;
+      speakText(q.mode === "ko-en" ? q.target.word : q.display);
+    });
+
+    document.getElementById("nextBtn").addEventListener("click", async () => {
+      const q = state.questions[state.index];
+      if (!state.selected) return;
+
+      if (!state.answered) {
+        state.answered = true;
+        q.chosenId = state.selected.id;
+        q.chosenLabel = state.selected.label;
+        q.isCorrect = Boolean(state.selected.isCorrect);
+
+        const buttons = document.querySelectorAll("#choices .choice");
+        buttons.forEach((btn, i) => {
+          if (q.options[i].isCorrect) btn.classList.add("ok");
+          else if (q.options[i].id === state.selected.id) btn.classList.add("bad");
+        });
+        const fb = document.getElementById("feedback");
+        if (q.isCorrect) {
+          state.score += 1;
+          fb.textContent = `정답! ${q.explanation}`;
+          fb.className = "status ok";
+          document.getElementById("quizMascot").innerHTML = chiikawaSvg("happy", 56);
+          document.getElementById("quizBubble").textContent = "와! 정답이야! 최고!";
+        } else {
+          state.wrong.push(q.target);
+          fb.textContent = `오답. ${q.explanation}`;
+          fb.className = "status err";
+          document.getElementById("quizMascot").innerHTML = chiikawaSvg("sad", 56);
+          document.getElementById("quizBubble").textContent = "괜찮아, 다음에 꼭 맞히자!";
+        }
+        return;
+      }
+
+      if (state.index < state.questions.length - 1) {
+        state.index += 1;
+        renderQuestion();
+      } else {
+        await finishQuiz(false);
+      }
+    });
+
+    function buildQuestionSnapshot(count) {
+      return state.questions.slice(0, count).map((q, i) => ({
+        no: i + 1,
+        mode: q.mode,
+        modeLabel: q.modeLabel,
+        prompt: q.prompt,
+        display: q.display,
+        answerText: q.answerText,
+        chosenId: q.chosenId,
+        chosenLabel: q.chosenLabel,
+        isCorrect: q.isCorrect,
+        explanation: q.explanation,
+        target: {
+          id: q.target.id,
+          day: q.target.day,
+          word: q.target.word,
+          meaning: q.target.meaning
+        },
+        options: q.options.map(o => ({
+          id: o.id,
+          label: o.label,
+          word: o.word,
+          meaning: o.meaning,
+          day: o.day,
+          isCorrect: o.isCorrect
+        }))
+      }));
+    }
+
+    async function finishQuiz(isPartial = false) {
+      const attempted = state.answered ? state.index + 1 : state.index;
+      const d1 = document.getElementById("dayStart").value;
+      const d2 = document.getElementById("dayEnd").value;
+      const style = document.getElementById("styleSelect").value;
+      const snapshot = buildQuestionSnapshot(attempted);
+
+      let record = {
+        id: `vq_${Date.now()}`,
+        stage: state.stage,
+        dayRange: `${d1}~${d2}`,
+        style,
+        score: state.score,
+        total: attempted,
+        plannedTotal: state.questions.length,
+        partial: isPartial,
+        wrongIds: state.wrong.map(w => w.id),
+        questions: snapshot,
+        timestamp: Date.now()
+      };
+
+      if (window.VocabAutoSync && attempted > 0) {
+        const saved = await window.VocabAutoSync.save(record);
+        if (saved?.latest) record = saved.latest;
+      }
+
+      openReviewScreen(record);
+    }
+
+    function openReviewScreen(rec) {
+      state.currentReviewRecord = rec;
+      const attempted = Number(rec.total) || 0;
+      const score = Number(rec.score) || 0;
+      const pct = attempted > 0 ? ((score / attempted) * 100).toFixed(1) : "0.0";
+      const planned = Number(rec.plannedTotal) || 20;
+      const dt = new Date(rec.timestamp || Date.now()).toLocaleString("ko-KR");
+      const modeText = rec.partial ? `중도저장 ${attempted}/${planned}` : `완료 ${attempted}문항`;
+
+      document.getElementById("reviewMascot").innerHTML =
+        chiikawaSvg(attempted && score / attempted >= 0.7 ? "happy" : "idle", 48);
+      document.getElementById("reviewTitle").textContent =
+        `${rec.stage || "elem_56"} · ${modeText} 결과`;
+      document.getElementById("reviewMeta").textContent =
+        `시험 일시: ${dt} (저장된 기록)`;
+
+      document.getElementById("deleteRecordBtn").classList.toggle(
+        "hidden",
+        !rec.id || Boolean(window.VocabAutoSync?.isReadOnly)
+      );
+
+      document.getElementById("reviewSummary").innerHTML = `
+        <div class="summary-box">
+          <div class="summary-label">버전 / 상태</div>
+          <div class="summary-val">${escapeHtml(modeText)}</div>
+        </div>
+        <div class="summary-box">
+          <div class="summary-label">정답 수</div>
+          <div class="summary-val">${score} / ${attempted}</div>
+        </div>
+        <div class="summary-box">
+          <div class="summary-label">정답률</div>
+          <div class="summary-val">${pct}%</div>
+        </div>
+        <div class="summary-box">
+          <div class="summary-label">출제 범위</div>
+          <div class="summary-val">${escapeHtml(rec.dayRange || "1~36")}강</div>
+        </div>
+      `;
+
+      const body = document.getElementById("reviewBody");
+      const qs = Array.isArray(rec.questions) ? rec.questions : [];
+      if (!qs.length) {
+        const wrongIds = Array.isArray(rec.wrongIds) ? rec.wrongIds : [];
+        const matched = state.words.filter(w => wrongIds.includes(w.id));
+        body.innerHTML = `<div class="status">이 기록은 문항별 상세 해설 저장 전의 요약 기록입니다.</div>` +
+          (matched.length
+            ? matched.map(w => `
+                <div class="review-item">
+                  <div class="review-q-line">
+                    <strong>${escapeHtml(w.word)}</strong> (Day ${w.day})
+                    <button type="button" class="tts-icon" onclick="speakQuizText('${escapeHtml(w.word)}')">🔊</button>
+                    <span class="tag-bad">[오답]</span>
+                  </div>
+                  <div class="review-explain">뜻: ${escapeHtml(w.meaning)}</div>
+                </div>`).join("")
+            : `<p class="sub" style="margin-top:12px;">저장된 오답 단어가 없습니다.</p>`);
+        showView("review");
+        return;
+      }
+
+      const letters = ["A", "B", "C", "D"];
+      body.innerHTML = qs.map((q, i) => {
+        const targetWord = q.target?.word || "";
+        const targetMeaning = q.target?.meaning || "";
+        const speakQ = q.mode === "ko-en" ? targetWord : (q.display || targetWord);
+        const verdict = q.isCorrect === true
+          ? '<span class="tag-ok">[정답]</span>'
+          : q.isCorrect === false
+          ? '<span class="tag-bad">[오답]</span>'
+          : '<span class="sub">[미채점]</span>';
+        const chosenText = q.chosenLabel || (q.options || []).find(o => o.id === q.chosenId)?.label || "-";
+        const explainText = q.explanation || `문맥상 '${targetWord}'(${targetMeaning})가 가장 알맞습니다.`;
+        const showOptTts = q.mode !== "en-ko";
+
+        const optsHtml = (q.options || []).map((o, oi) => {
+          const isChosen = q.chosenId === o.id;
+          const tags = (o.isCorrect ? ' <span class="tag-ok">[정답]</span>' : "") +
+                       (isChosen ? ' <span class="tag-ok" style="color:var(--accent-dark);">[내 선택]</span>' : "");
+          const optTts = showOptTts
+            ? `<button type="button" class="tts-icon" onclick="speakQuizText('${escapeHtml(o.word || "")}')" title="발음 듣기">🔊</button>`
+            : "";
+          return `<div class="review-opt-row">
+            <span>${letters[oi] || oi + 1}. <strong>${escapeHtml(o.word || o.label)}</strong></span>
+            ${optTts}
+            <span class="meaning">— ${escapeHtml(o.meaning || "")}</span>
+            ${tags}
+          </div>`;
+        }).join("");
+
+        return `<div class="review-item">
+          <div class="review-q-line">
+            <strong>Q${q.no || i + 1}.</strong>
+            <span>${escapeHtml(q.display || targetWord)}</span>
+            <button type="button" class="tts-icon" onclick="speakQuizText('${escapeHtml(speakQ)}')" title="문제 발음 듣기">🔊</button>
+            ${verdict}
+          </div>
+          <div class="sub">
+            내 선택: ${escapeHtml(chosenText)} / 정답: ${escapeHtml(q.answerText || targetWord)} · Day ${q.target?.day || "-"} · ${escapeHtml(q.modeLabel || "퀴즈")}
+          </div>
+          <div class="review-opts">${optsHtml}</div>
+          <div class="review-explain">${escapeHtml(explainText)}</div>
+        </div>`;
+      }).join("");
+
+      showView("review");
+    }
+
+    function renderHistoryScreen(list) {
+      const box = document.getElementById("historyListBox");
+      if (!list || !list.length) {
+        box.textContent = "아직 공유된 기록이 없습니다.";
+        return;
+      }
+      box.innerHTML = list.slice(0, 50).map((r, idx) => {
+        const dt = new Date(r.timestamp || Date.now()).toLocaleString("ko-KR");
+        const tag = r.partial ? `중도저장 ${r.total}/${r.plannedTotal || 20}` : `완료 ${r.total}문항`;
+        const hasDetail = Array.isArray(r.questions) && r.questions.length;
+        return `<button type="button" class="history-btn" data-rec-idx="${idx}">
+          <div>
+            <strong>${r.score} / ${r.total}점</strong> · ${escapeHtml(tag)} · ${escapeHtml(r.stage || "elem_56")} (${escapeHtml(r.dayRange || "1~36")}강)
+            <span class="badge" style="margin-left:6px;">${hasDetail ? "전체 해설" : "요약 기록"}</span>
+          </div>
+          <div class="sub">${dt}</div>
+        </button>`;
+      }).join("");
+
+      box.querySelectorAll(".history-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const rec = state.records[Number(btn.dataset.recIdx)];
+          if (rec) openReviewScreen(rec);
+        });
+      });
+    }
+
+    function startQuiz() {
+      state.questions = buildQuestions(20);
+      state.index = 0; state.score = 0; state.wrong = [];
+      showView("quiz");
+      renderQuestion();
+    }
+
+    function closeStopModal() { stopModal.classList.add("hidden"); }
+
+    startBtn.addEventListener("click", startQuiz);
+    document.getElementById("openHistoryBtn").addEventListener("click", () => {
+      renderHistoryScreen(state.records);
+      showView("history");
+      window.VocabAutoSync?.pull();
+    });
+    document.getElementById("historyHomeBtn").addEventListener("click", () => showView("setup"));
+    document.getElementById("reviewHomeBtn").addEventListener("click", () => showView("setup"));
+    document.getElementById("reviewListBtn").addEventListener("click", () => {
+      renderHistoryScreen(state.records);
+      showView("history");
+    });
+    document.getElementById("deleteRecordBtn").addEventListener("click", async () => {
+      const rec = state.currentReviewRecord;
+      if (!rec?.id) return;
+      if (!confirm("이 기록을 삭제할까요?")) return;
+      await window.VocabAutoSync?.remove(rec.id);
+      renderHistoryScreen(state.records);
+      showView("history");
+    });
+
+    document.getElementById("quitBtn").addEventListener("click", () => {
+      if (!confirm("저장하지 않고 처음 설정 화면으로 돌아갈까요?")) return;
+      showView("setup");
+    });
+    document.getElementById("stopBtn").addEventListener("click", () => {
+      const attempted = state.answered ? state.index + 1 : state.index;
+      stopSummary.textContent = attempted > 0
+        ? `지금까지 ${attempted}문제 중 ${state.score}문제를 맞혔습니다. 어떻게 종료할까요?`
+        : "아직 푼 문제가 없습니다. 저장할 기록이 없습니다.";
+      saveAndStopBtn.disabled = attempted === 0;
+      stopModal.classList.remove("hidden");
+    });
+    saveAndStopBtn.addEventListener("click", async () => {
+      closeStopModal();
+      const attempted = state.answered ? state.index + 1 : state.index;
+      if (attempted > 0) await finishQuiz(true);
+    });
+    document.getElementById("discardAndStopBtn").addEventListener("click", () => {
+      closeStopModal();
+      showView("setup");
+    });
+    document.getElementById("cancelStopBtn").addEventListener("click", closeStopModal);
+    stopModal.addEventListener("click", (e) => { if (e.target === stopModal) closeStopModal(); });
+
+    document.getElementById("copyReadonlyBtn").addEventListener("click", async () => {
+      const url = new URL(location.href);
+      url.searchParams.set("readonly", "1");
+      try { await navigator.clipboard.writeText(url.toString()); alert("보기 전용 링크를 복사했습니다."); }
+      catch { prompt("아래 링크를 복사하세요:", url.toString()); }
+    });
+
+    window.addEventListener("vocab:results-updated", (e) => {
+      state.records = e.detail.results || [];
+      document.getElementById("openHistoryBtn").textContent = `최근 기록 (${state.records.length})`;
+      document.getElementById("syncBadge").textContent =
+        e.detail.readOnly ? "자동 공유 · 보기 전용" : "자동 공유 활성";
+      if (!views.history.classList.contains("hidden")) renderHistoryScreen(state.records);
+    });
+    document.getElementById("refreshSyncBtn").addEventListener("click", () => window.VocabAutoSync?.pull());
+
+    renderMascotsSafe();
+    loadRemoteWords();
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, doc, setDoc, getDocs, deleteDoc, query, where, orderBy, limit
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const FIREBASE_CONFIG = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "sr-test-sync.firebaseapp.com",
+      projectId: "sr-test-sync",
+      storageBucket: "sr-test-sync.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+    const COLLECTION_NAME = "vocab_quiz_results";
+    const SHARED_PROFILE = "vocab-shared-v1";
+    const LOCAL_KEY = "vocab_quiz_results_v1";
+    const IS_READ_ONLY = new URLSearchParams(location.search).get("readonly") === "1";
+
+    let db = null;
+    try {
+      if (FIREBASE_CONFIG.apiKey !== "YOUR_API_KEY") {
+        const app = initializeApp(FIREBASE_CONFIG, "vocab-quiz-auto-sync");
+        db = getFirestore(app);
+      }
+    } catch (err) { console.warn("Firebase 초기화 실패:", err); }
+
+    const readLocal = () => { try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || "[]"); } catch { return []; } };
+    const writeLocal = (list) => localStorage.setItem(LOCAL_KEY, JSON.stringify(list));
+    function mergeAndSort(a, b) {
+      const map = new Map();
+      for (const item of [...b, ...a]) {
+        if (!item?.id) continue;
+        const prev = map.get(item.id);
+        if (!prev || (item.updatedAt || 0) >= (prev.updatedAt || 0)) map.set(item.id, item);
+      }
+      return Array.from(map.values()).sort((x, y) => (y.timestamp || 0) - (x.timestamp || 0));
+    }
+    const emit = (results) => window.dispatchEvent(new CustomEvent("vocab:results-updated", {
+      detail: { results, readOnly: IS_READ_ONLY, profile: SHARED_PROFILE }
+    }));
+
+    async function pull() {
+      const localList = readLocal();
+      if (!db) { emit(localList); return localList; }
+      const q = query(collection(db, COLLECTION_NAME), where("profile", "==", SHARED_PROFILE), orderBy("timestamp", "desc"), limit(100));
+      const snap = await getDocs(q);
+      const cloudList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const merged = mergeAndSort(localList, cloudList);
+      writeLocal(merged); emit(merged);
+      return merged;
+    }
+
+    async function save(entry) {
+      const now = Date.now();
+      const record = {
+        id: entry.id || `vq_${now}_${Math.random().toString(36).slice(2, 7)}`,
+        profile: SHARED_PROFILE, stage: entry.stage || "elem_56", dayRange: entry.dayRange || "1~36",
+        style: entry.style || "mixed", score: Number(entry.score) || 0, total: Number(entry.total) || 20,
+        plannedTotal: Number(entry.plannedTotal) || 20, partial: Boolean(entry.partial),
+        wrongIds: Array.isArray(entry.wrongIds) ? entry.wrongIds : [],
+        questions: Array.isArray(entry.questions) ? entry.questions : [],
+        timestamp: now, updatedAt: now
+      };
+      const merged = mergeAndSort(readLocal(), [record]);
+      writeLocal(merged); emit(merged);
+      if (db && !IS_READ_ONLY) await setDoc(doc(db, COLLECTION_NAME, record.id), record, { merge: true });
+      return { merged, latest: record };
+    }
+
+    async function remove(id) {
+      if (IS_READ_ONLY) return readLocal();
+      const next = readLocal().filter(r => r.id !== id);
+      writeLocal(next); emit(next);
+      if (db) await deleteDoc(doc(db, COLLECTION_NAME, id));
+      return next;
+    }
+
+    window.VocabAutoSync = { pull, save, remove, isReadOnly: IS_READ_ONLY };
+    emit(readLocal());
+    pull().catch(() => {});
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pull().catch(() => {}); });
+  </script>
+</body>
+</html>
