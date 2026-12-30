@@ -162,7 +162,7 @@
     <header>
       <div>
         <h1>경선식 영단어 퀴즈</h1>
-        <div class="sub">초등 5~6학년 (elem_56.json 연동) · 중학 기본 · 중학 완성</div>
+        <div class="sub">초등 5~6학년 (elem_56.json + examples_elem_56.json 연동)</div>
       </div>
       <div class="row">
         <span id="syncBadge" class="badge">자동 공유 준비중</span>
@@ -200,10 +200,10 @@
         <label>끝 <input id="dayEnd" type="number" min="1" max="36" value="36" style="width:78px;" /></label>
         <label>스타일
           <select id="styleSelect">
-            <option value="mixed">혼합 출제 (영→한 + 한→영 + 빈칸)</option>
+            <option value="mixed">혼합 출제 (검증 예문 있을 때만 빈칸 포함)</option>
             <option value="en-ko">영→한</option>
             <option value="ko-en">한→영</option>
-            <option value="blank">문장 빈칸</option>
+            <option value="blank">문장 빈칸 (검증 예문 전용)</option>
           </select>
         </label>
       </div>
@@ -212,8 +212,10 @@
 
       <div class="row" style="margin-top:14px;">
         <button id="startBtn" class="btn btn-primary" disabled type="button">20문제 출제 시작</button>
-        <button id="importBtn" class="btn btn-ghost" type="button">로컬 JSON 직접 불러오기</button>
+        <button id="importBtn" class="btn btn-ghost" type="button">로컬 단어 JSON 불러오기</button>
+        <button id="importExamplesBtn" class="btn btn-ghost" type="button">로컬 예문 JSON 불러오기</button>
         <input id="fileInput" type="file" accept=".json,application/json" class="hidden" />
+        <input id="examplesInput" type="file" accept=".json,application/json" class="hidden" />
       </div>
     </section>
 
@@ -300,6 +302,8 @@
   </div>
 
   <script>
+    const USED_EXAMPLES_KEY = "vocab_used_example_ids_v1";
+
     function chiikawaSvg(mood = "idle", size = 56) {
       const mouth = mood === "happy"
         ? '<path d="M40 53 Q50 64 60 53" fill="none" stroke="#4a3540" stroke-width="3.4" stroke-linecap="round"/>'
@@ -327,16 +331,16 @@
       ];
       for (const [id, mood, size] of map) {
         const el = document.getElementById(id);
-        if (el && typeof chiikawaSvg === "function") {
-          el.innerHTML = chiikawaSvg(mood, size);
-        }
+        if (el && typeof chiikawaSvg === "function") el.innerHTML = chiikawaSvg(mood, size);
       }
     }
 
     const state = {
       stage: "elem_56",
       file: "./elem_56.json",
+      examplesFile: "./examples_elem_56.json",
       words: [],
+      examplesMap: {},
       questions: [],
       records: [],
       currentReviewRecord: null,
@@ -355,16 +359,14 @@
     };
 
     function showView(name) {
-      Object.entries(views).forEach(([key, el]) => {
-        el.classList.toggle("hidden", key !== name);
-      });
+      Object.entries(views).forEach(([key, el]) => el.classList.toggle("hidden", key !== name));
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     const statusBox = document.getElementById("statusBox");
     const startBtn = document.getElementById("startBtn");
-    const importBtn = document.getElementById("importBtn");
     const fileInput = document.getElementById("fileInput");
+    const examplesInput = document.getElementById("examplesInput");
     const stopModal = document.getElementById("stopModal");
     const stopSummary = document.getElementById("stopSummary");
     const saveAndStopBtn = document.getElementById("saveAndStopBtn");
@@ -372,6 +374,27 @@
     function setStatus(msg, type = "") {
       statusBox.textContent = msg;
       statusBox.className = `status ${type}`.trim();
+    }
+
+    function getUsedExampleIds() {
+      try { return new Set(JSON.parse(localStorage.getItem(USED_EXAMPLES_KEY) || "[]")); }
+      catch { return new Set(); }
+    }
+    function saveUsedExampleIds(set) {
+      localStorage.setItem(USED_EXAMPLES_KEY, JSON.stringify(Array.from(set)));
+    }
+
+    function countLoadedExamples() {
+      return Object.values(state.examplesMap).reduce((sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0), 0);
+    }
+
+    function updateStatusSummary(sourceLabel) {
+      const days = state.words.map(w => Number(w.day) || 1);
+      const minD = Math.min(...days);
+      const maxD = Math.max(...days);
+      const exCount = countLoadedExamples();
+      const exMsg = exCount > 0 ? ` · 검증 예문 ${exCount}문장 연동` : " · 별도 예문 파일 없음(영→한/한→영 위주 출제)";
+      setStatus(`${sourceLabel} 로드 완료: 총 ${state.words.length}단어 (${minD}~${maxD}강)${exMsg}`, "ok");
     }
 
     function applyWords(list, sourceLabel) {
@@ -390,48 +413,62 @@
       document.getElementById("dayEnd").max = maxD;
       document.getElementById("dayStart").value = minD;
       document.getElementById("dayEnd").value = maxD;
-      setStatus(`${sourceLabel} 로드 완료: 총 ${state.words.length}단어 (${minD}~${maxD}강)`, "ok");
+      updateStatusSummary(sourceLabel);
       startBtn.disabled = false;
     }
 
-    async function loadRemoteWords() {
-      setStatus(`${state.file} 불러오는 중...`);
+    async function fetchJsonWithTimeout(url, ms = 8000) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 8000);
+      const timer = setTimeout(() => controller.abort(), ms);
       try {
-        const res = await fetch(`${state.file}?v=${Date.now()}`, {
-          cache: "no-store",
-          signal: controller.signal
-        });
+        const res = await fetch(`${url}?v=${Date.now()}`, { cache: "no-store", signal: controller.signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        applyWords(data, state.file);
-      } catch (err) {
-        const reason =
-          err?.name === "AbortError"
-            ? "응답 시간 초과(8초)"
-            : err?.message || "불러오기 실패";
-        setStatus(
-          `${state.file}을 불러오지 못했습니다 (${reason}). 같은 경로에 파일이 있는지 확인하거나 '로컬 JSON 직접 불러오기'를 사용해 주세요.`,
-          "err"
-        );
-        startBtn.disabled = true;
+        return await res.json();
       } finally {
         clearTimeout(timer);
       }
     }
 
-    importBtn.addEventListener("click", () => fileInput.click());
+    async function loadRemoteData() {
+      setStatus(`${state.file} 및 예문 파일 불러오는 중...`);
+      try {
+        const exData = await fetchJsonWithTimeout(state.examplesFile, 6000);
+        if (exData && typeof exData === "object") state.examplesMap = exData;
+      } catch {
+        state.examplesMap = {};
+      }
+      try {
+        const data = await fetchJsonWithTimeout(state.file, 8000);
+        applyWords(data, state.file);
+      } catch (err) {
+        const reason = err?.name === "AbortError" ? "응답 시간 초과(8초)" : (err?.message || "불러오기 실패");
+        setStatus(`${state.file}을 불러오지 못했습니다 (${reason}). 같은 경로에 파일이 있는지 확인하거나 '로컬 단어 JSON 불러오기'를 사용해 주세요.`, "err");
+        startBtn.disabled = true;
+      }
+    }
+
+    document.getElementById("importBtn").addEventListener("click", () => fileInput.click());
     fileInput.addEventListener("change", async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
+      try { applyWords(JSON.parse(await file.text()), file.name); }
+      catch (err) { alert(`단어 JSON 파싱 실패: ${err.message}`); }
+      finally { fileInput.value = ""; }
+    });
+
+    document.getElementById("importExamplesBtn").addEventListener("click", () => examplesInput.click());
+    examplesInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
       try {
-        applyWords(JSON.parse(await file.text()), file.name);
-      } catch (err) {
-        alert(`JSON 파싱 실패: ${err.message}`);
-      } finally {
-        fileInput.value = "";
-      }
+        const parsed = JSON.parse(await file.text());
+        if (parsed && typeof parsed === "object") {
+          state.examplesMap = parsed;
+          if (state.words.length) updateStatusSummary(state.file);
+          else setStatus(`예문 JSON 로드 완료: ${countLoadedExamples()}문장`, "ok");
+        }
+      } catch (err) { alert(`예문 JSON 파싱 실패: ${err.message}`); }
+      finally { examplesInput.value = ""; }
     });
 
     function shuffle(arr) {
@@ -445,25 +482,35 @@
 
     function escapeHtml(s) {
       return String(s ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
 
-    function buildBlankSentence(target) {
+    // 검증된 예문만 반환 (없으면 null -> 빈칸 출제 금지!)
+    function pickVerifiedBlank(target) {
+      const key = String(target.word || "").toLowerCase();
+      const mapList = Array.isArray(state.examplesMap[key]) ? state.examplesMap[key] : [];
+      const validList = mapList.filter(it => it && typeof it.text === "string" && it.text.includes("_____"));
+
+      if (validList.length > 0) {
+        const used = getUsedExampleIds();
+        let unused = validList.filter(it => it.id && !used.has(it.id));
+        if (unused.length === 0) {
+          validList.forEach(it => { if (it.id) used.delete(it.id); });
+          unused = validList;
+        }
+        const chosen = unused[Math.floor(Math.random() * unused.length)];
+        if (chosen.id) { used.add(chosen.id); saveUsedExampleIds(used); }
+        return { text: chosen.text, ko: chosen.ko || "" };
+      }
+
       if (typeof target.example === "string" && target.example.trim()) {
         const re = new RegExp(`\\b${target.word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
-        if (re.test(target.example)) return target.example.replace(re, "_____");
+        if (re.test(target.example)) {
+          return { text: target.example.replace(re, "_____"), ko: target.example_ko || "" };
+        }
       }
-      const templates = [
-        "The teacher asked us to focus on _____.",
-        "Nobody expected _____ in this situation.",
-        "You can understand _____ better with context.",
-        "They decided to handle _____ carefully."
-      ];
-      return templates[(Number(target.day) || 1) % templates.length];
+      return null;
     }
 
     function buildQuestions(count = 20) {
@@ -476,14 +523,44 @@
       if (pool.length < 4) pool = state.words.slice();
 
       const style = document.getElementById("styleSelect").value;
+      const blankEligible = pool.filter(w => pickVerifiedBlankPreview(w));
+
+      function pickVerifiedBlankPreview(target) {
+        const key = String(target.word || "").toLowerCase();
+        if (Array.isArray(state.examplesMap[key]) && state.examplesMap[key].length > 0) return true;
+        if (typeof target.example === "string" && target.example.trim()) {
+          const re = new RegExp(`\\b${target.word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+          return re.test(target.example);
+        }
+        return false;
+      }
+
+      let sourcePool = pool;
+      if (style === "blank" && blankEligible.length > 0) {
+        sourcePool = blankEligible;
+      }
+
       const picked = [];
-      while (picked.length < count) picked.push(...shuffle(pool));
+      while (picked.length < count) picked.push(...shuffle(sourcePool));
       const targets = picked.slice(0, count);
 
       return targets.map(target => {
-        const mode = style === "mixed"
-          ? ["en-ko", "ko-en", "blank"][Math.floor(Math.random() * 3)]
-          : style;
+        let mode = style;
+        let blankObj = null;
+
+        if (style === "mixed") {
+          const canBlank = pickVerifiedBlankPreview(target);
+          const choices = canBlank ? ["en-ko", "ko-en", "blank"] : ["en-ko", "ko-en"];
+          mode = choices[Math.floor(Math.random() * choices.length)];
+        } else if (style === "blank") {
+          if (!pickVerifiedBlankPreview(target)) mode = "en-ko";
+        }
+
+        if (mode === "blank") {
+          blankObj = pickVerifiedBlank(target);
+          if (!blankObj) mode = "en-ko";
+        }
+
         const distractors = shuffle(state.words.filter(w => w.id !== target.id)).slice(0, 3);
         const options = shuffle([target, ...distractors]);
 
@@ -499,32 +576,26 @@
           display = target.meaning;
           answerText = target.word;
           getLabel = w => w.word;
-        } else if (mode === "blank") {
+        } else if (mode === "blank" && blankObj) {
           prompt = "문맥에 맞는 빈칸 영단어를 고르세요.";
           modeLabel = "문장 빈칸";
-          display = buildBlankSentence(target);
+          display = blankObj.text;
           answerText = target.word;
           getLabel = w => w.word;
         }
 
-        const explanation = mode === "blank"
-          ? `문맥상 '${target.word}'(${target.meaning})가 가장 알맞습니다.`
+        const explanation = mode === "blank" && blankObj
+          ? `문맥상 '${target.word}'(${target.meaning})가 가장 알맞습니다.${blankObj.ko ? " 해석: " + blankObj.ko : ""}`
           : mode === "ko-en"
           ? `'${target.meaning}'의 뜻을 가진 영단어는 '${target.word}'(Day ${target.day})입니다.`
           : `'${target.word}'(Day ${target.day})의 뜻은 '${target.meaning}'입니다.`;
 
         return {
           mode, modeLabel, target, prompt, display, answerText, explanation,
-          chosenId: null,
-          chosenLabel: "",
-          isCorrect: null,
+          chosenId: null, chosenLabel: "", isCorrect: null,
           options: options.map(o => ({
-            id: o.id,
-            word: o.word,
-            meaning: o.meaning,
-            day: o.day,
-            label: getLabel(o),
-            isCorrect: o.id === target.id
+            id: o.id, word: o.word, meaning: o.meaning, day: o.day,
+            label: getLabel(o), isCorrect: o.id === target.id
           }))
         };
       });
@@ -542,8 +613,7 @@
 
     function renderQuestion() {
       const q = state.questions[state.index];
-      state.selected = null;
-      state.answered = false;
+      state.selected = null; state.answered = false;
 
       document.getElementById("quizMascot").innerHTML = chiikawaSvg("idle", 56);
       document.getElementById("quizBubble").textContent = "차근차근 골라보자!";
@@ -559,8 +629,7 @@
       choicesEl.innerHTML = "";
       q.options.forEach((opt, idx) => {
         const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "choice";
+        btn.type = "button"; btn.className = "choice";
 
         const labelSpan = document.createElement("span");
         labelSpan.textContent = `${idx + 1}. ${opt.label}`;
@@ -568,13 +637,8 @@
 
         if (q.mode !== "en-ko") {
           const ttsBtn = document.createElement("span");
-          ttsBtn.className = "tts-icon";
-          ttsBtn.textContent = "🔊";
-          ttsBtn.title = "발음 듣기";
-          ttsBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            speakText(opt.word);
-          });
+          ttsBtn.className = "tts-icon"; ttsBtn.textContent = "🔊"; ttsBtn.title = "발음 듣기";
+          ttsBtn.addEventListener("click", (e) => { e.stopPropagation(); speakText(opt.word); });
           btn.appendChild(ttsBtn);
         }
 
@@ -601,8 +665,7 @@
 
       if (!state.answered) {
         state.answered = true;
-        q.chosenId = state.selected.id;
-        q.chosenLabel = state.selected.label;
+        q.chosenId = state.selected.id; q.chosenLabel = state.selected.label;
         q.isCorrect = Boolean(state.selected.isCorrect);
 
         const buttons = document.querySelectorAll("#choices .choice");
@@ -613,83 +676,48 @@
         const fb = document.getElementById("feedback");
         if (q.isCorrect) {
           state.score += 1;
-          fb.textContent = `정답! ${q.explanation}`;
-          fb.className = "status ok";
+          fb.textContent = `정답! ${q.explanation}`; fb.className = "status ok";
           document.getElementById("quizMascot").innerHTML = chiikawaSvg("happy", 56);
           document.getElementById("quizBubble").textContent = "와! 정답이야! 최고!";
         } else {
           state.wrong.push(q.target);
-          fb.textContent = `오답. ${q.explanation}`;
-          fb.className = "status err";
+          fb.textContent = `오답. ${q.explanation}`; fb.className = "status err";
           document.getElementById("quizMascot").innerHTML = chiikawaSvg("sad", 56);
           document.getElementById("quizBubble").textContent = "괜찮아, 다음에 꼭 맞히자!";
         }
         return;
       }
 
-      if (state.index < state.questions.length - 1) {
-        state.index += 1;
-        renderQuestion();
-      } else {
-        await finishQuiz(false);
-      }
+      if (state.index < state.questions.length - 1) { state.index += 1; renderQuestion(); }
+      else { await finishQuiz(false); }
     });
 
     function buildQuestionSnapshot(count) {
       return state.questions.slice(0, count).map((q, i) => ({
-        no: i + 1,
-        mode: q.mode,
-        modeLabel: q.modeLabel,
-        prompt: q.prompt,
-        display: q.display,
-        answerText: q.answerText,
-        chosenId: q.chosenId,
-        chosenLabel: q.chosenLabel,
-        isCorrect: q.isCorrect,
-        explanation: q.explanation,
-        target: {
-          id: q.target.id,
-          day: q.target.day,
-          word: q.target.word,
-          meaning: q.target.meaning
-        },
+        no: i + 1, mode: q.mode, modeLabel: q.modeLabel, prompt: q.prompt,
+        display: q.display, answerText: q.answerText, chosenId: q.chosenId,
+        chosenLabel: q.chosenLabel, isCorrect: q.isCorrect, explanation: q.explanation,
+        target: { id: q.target.id, day: q.target.day, word: q.target.word, meaning: q.target.meaning },
         options: q.options.map(o => ({
-          id: o.id,
-          label: o.label,
-          word: o.word,
-          meaning: o.meaning,
-          day: o.day,
-          isCorrect: o.isCorrect
+          id: o.id, label: o.label, word: o.word, meaning: o.meaning, day: o.day, isCorrect: o.isCorrect
         }))
       }));
     }
 
     async function finishQuiz(isPartial = false) {
       const attempted = state.answered ? state.index + 1 : state.index;
-      const d1 = document.getElementById("dayStart").value;
-      const d2 = document.getElementById("dayEnd").value;
-      const style = document.getElementById("styleSelect").value;
-      const snapshot = buildQuestionSnapshot(attempted);
-
       let record = {
-        id: `vq_${Date.now()}`,
-        stage: state.stage,
-        dayRange: `${d1}~${d2}`,
-        style,
-        score: state.score,
-        total: attempted,
-        plannedTotal: state.questions.length,
-        partial: isPartial,
-        wrongIds: state.wrong.map(w => w.id),
-        questions: snapshot,
-        timestamp: Date.now()
+        id: `vq_${Date.now()}`, stage: state.stage,
+        dayRange: `${document.getElementById("dayStart").value}~${document.getElementById("dayEnd").value}`,
+        style: document.getElementById("styleSelect").value,
+        score: state.score, total: attempted, plannedTotal: state.questions.length,
+        partial: isPartial, wrongIds: state.wrong.map(w => w.id),
+        questions: buildQuestionSnapshot(attempted), timestamp: Date.now()
       };
-
       if (window.VocabAutoSync && attempted > 0) {
         const saved = await window.VocabAutoSync.save(record);
         if (saved?.latest) record = saved.latest;
       }
-
       openReviewScreen(record);
     }
 
@@ -702,189 +730,110 @@
       const dt = new Date(rec.timestamp || Date.now()).toLocaleString("ko-KR");
       const modeText = rec.partial ? `중도저장 ${attempted}/${planned}` : `완료 ${attempted}문항`;
 
-      document.getElementById("reviewMascot").innerHTML =
-        chiikawaSvg(attempted && score / attempted >= 0.7 ? "happy" : "idle", 48);
-      document.getElementById("reviewTitle").textContent =
-        `${rec.stage || "elem_56"} · ${modeText} 결과`;
-      document.getElementById("reviewMeta").textContent =
-        `시험 일시: ${dt} (저장된 기록)`;
-
-      document.getElementById("deleteRecordBtn").classList.toggle(
-        "hidden",
-        !rec.id || Boolean(window.VocabAutoSync?.isReadOnly)
-      );
+      document.getElementById("reviewMascot").innerHTML = chiikawaSvg(attempted && score / attempted >= 0.7 ? "happy" : "idle", 48);
+      document.getElementById("reviewTitle").textContent = `${rec.stage || "elem_56"} · ${modeText} 결과`;
+      document.getElementById("reviewMeta").textContent = `시험 일시: ${dt} (저장된 기록)`;
+      document.getElementById("deleteRecordBtn").classList.toggle("hidden", !rec.id || Boolean(window.VocabAutoSync?.isReadOnly));
 
       document.getElementById("reviewSummary").innerHTML = `
-        <div class="summary-box">
-          <div class="summary-label">버전 / 상태</div>
-          <div class="summary-val">${escapeHtml(modeText)}</div>
-        </div>
-        <div class="summary-box">
-          <div class="summary-label">정답 수</div>
-          <div class="summary-val">${score} / ${attempted}</div>
-        </div>
-        <div class="summary-box">
-          <div class="summary-label">정답률</div>
-          <div class="summary-val">${pct}%</div>
-        </div>
-        <div class="summary-box">
-          <div class="summary-label">출제 범위</div>
-          <div class="summary-val">${escapeHtml(rec.dayRange || "1~36")}강</div>
-        </div>
+        <div class="summary-box"><div class="summary-label">버전 / 상태</div><div class="summary-val">${escapeHtml(modeText)}</div></div>
+        <div class="summary-box"><div class="summary-label">정답 수</div><div class="summary-val">${score} / ${attempted}</div></div>
+        <div class="summary-box"><div class="summary-label">정답률</div><div class="summary-val">${pct}%</div></div>
+        <div class="summary-box"><div class="summary-label">출제 범위</div><div class="summary-val">${escapeHtml(rec.dayRange || "1~36")}강</div></div>
       `;
 
       const body = document.getElementById("reviewBody");
       const qs = Array.isArray(rec.questions) ? rec.questions : [];
       if (!qs.length) {
-        const wrongIds = Array.isArray(rec.wrongIds) ? rec.wrongIds : [];
-        const matched = state.words.filter(w => wrongIds.includes(w.id));
+        const matched = state.words.filter(w => (rec.wrongIds || []).includes(w.id));
         body.innerHTML = `<div class="status">이 기록은 문항별 상세 해설 저장 전의 요약 기록입니다.</div>` +
-          (matched.length
-            ? matched.map(w => `
-                <div class="review-item">
-                  <div class="review-q-line">
-                    <strong>${escapeHtml(w.word)}</strong> (Day ${w.day})
-                    <button type="button" class="tts-icon" onclick="speakQuizText('${escapeHtml(w.word)}')">🔊</button>
-                    <span class="tag-bad">[오답]</span>
-                  </div>
-                  <div class="review-explain">뜻: ${escapeHtml(w.meaning)}</div>
-                </div>`).join("")
-            : `<p class="sub" style="margin-top:12px;">저장된 오답 단어가 없습니다.</p>`);
-        showView("review");
-        return;
+          (matched.length ? matched.map(w => `
+            <div class="review-item">
+              <div class="review-q-line">
+                <strong>${escapeHtml(w.word)}</strong> (Day ${w.day})
+                <button type="button" class="tts-icon" onclick="speakQuizText('${escapeHtml(w.word)}')">🔊</button>
+                <span class="tag-bad">[오답]</span>
+              </div>
+              <div class="review-explain">뜻: ${escapeHtml(w.meaning)}</div>
+            </div>`).join("") : `<p class="sub" style="margin-top:12px;">저장된 오답 단어가 없습니다.</p>`);
+        showView("review"); return;
       }
 
       const letters = ["A", "B", "C", "D"];
       body.innerHTML = qs.map((q, i) => {
         const targetWord = q.target?.word || "";
-        const targetMeaning = q.target?.meaning || "";
         const speakQ = q.mode === "ko-en" ? targetWord : (q.display || targetWord);
-        const verdict = q.isCorrect === true
-          ? '<span class="tag-ok">[정답]</span>'
-          : q.isCorrect === false
-          ? '<span class="tag-bad">[오답]</span>'
-          : '<span class="sub">[미채점]</span>';
+        const verdict = q.isCorrect === true ? '<span class="tag-ok">[정답]</span>' : q.isCorrect === false ? '<span class="tag-bad">[오답]</span>' : '<span class="sub">[미채점]</span>';
         const chosenText = q.chosenLabel || (q.options || []).find(o => o.id === q.chosenId)?.label || "-";
-        const explainText = q.explanation || `문맥상 '${targetWord}'(${targetMeaning})가 가장 알맞습니다.`;
         const showOptTts = q.mode !== "en-ko";
-
         const optsHtml = (q.options || []).map((o, oi) => {
           const isChosen = q.chosenId === o.id;
-          const tags = (o.isCorrect ? ' <span class="tag-ok">[정답]</span>' : "") +
-                       (isChosen ? ' <span class="tag-ok" style="color:var(--accent-dark);">[내 선택]</span>' : "");
-          const optTts = showOptTts
-            ? `<button type="button" class="tts-icon" onclick="speakQuizText('${escapeHtml(o.word || "")}')" title="발음 듣기">🔊</button>`
-            : "";
-          return `<div class="review-opt-row">
-            <span>${letters[oi] || oi + 1}. <strong>${escapeHtml(o.word || o.label)}</strong></span>
-            ${optTts}
-            <span class="meaning">— ${escapeHtml(o.meaning || "")}</span>
-            ${tags}
-          </div>`;
+          const tags = (o.isCorrect ? ' <span class="tag-ok">[정답]</span>' : "") + (isChosen ? ' <span class="tag-ok" style="color:var(--accent-dark);">[내 선택]</span>' : "");
+          const optTts = showOptTts ? `<button type="button" class="tts-icon" onclick="speakQuizText('${escapeHtml(o.word || "")}')">🔊</button>` : "";
+          return `<div class="review-opt-row"><span>${letters[oi] || oi + 1}. <strong>${escapeHtml(o.word || o.label)}</strong></span>${optTts}<span class="meaning">— ${escapeHtml(o.meaning || "")}</span>${tags}</div>`;
         }).join("");
-
         return `<div class="review-item">
-          <div class="review-q-line">
-            <strong>Q${q.no || i + 1}.</strong>
-            <span>${escapeHtml(q.display || targetWord)}</span>
-            <button type="button" class="tts-icon" onclick="speakQuizText('${escapeHtml(speakQ)}')" title="문제 발음 듣기">🔊</button>
-            ${verdict}
-          </div>
-          <div class="sub">
-            내 선택: ${escapeHtml(chosenText)} / 정답: ${escapeHtml(q.answerText || targetWord)} · Day ${q.target?.day || "-"} · ${escapeHtml(q.modeLabel || "퀴즈")}
-          </div>
+          <div class="review-q-line"><strong>Q${q.no || i + 1}.</strong><span>${escapeHtml(q.display || targetWord)}</span><button type="button" class="tts-icon" onclick="speakQuizText('${escapeHtml(speakQ)}')">🔊</button>${verdict}</div>
+          <div class="sub">내 선택: ${escapeHtml(chosenText)} / 정답: ${escapeHtml(q.answerText || targetWord)} · Day ${q.target?.day || "-"} · ${escapeHtml(q.modeLabel || "퀴즈")}</div>
           <div class="review-opts">${optsHtml}</div>
-          <div class="review-explain">${escapeHtml(explainText)}</div>
+          <div class="review-explain">${escapeHtml(q.explanation || "")}</div>
         </div>`;
       }).join("");
-
       showView("review");
     }
 
     function renderHistoryScreen(list) {
       const box = document.getElementById("historyListBox");
-      if (!list || !list.length) {
-        box.textContent = "아직 공유된 기록이 없습니다.";
-        return;
-      }
+      if (!list || !list.length) { box.textContent = "아직 공유된 기록이 없습니다."; return; }
       box.innerHTML = list.slice(0, 50).map((r, idx) => {
         const dt = new Date(r.timestamp || Date.now()).toLocaleString("ko-KR");
         const tag = r.partial ? `중도저장 ${r.total}/${r.plannedTotal || 20}` : `완료 ${r.total}문항`;
         const hasDetail = Array.isArray(r.questions) && r.questions.length;
         return `<button type="button" class="history-btn" data-rec-idx="${idx}">
-          <div>
-            <strong>${r.score} / ${r.total}점</strong> · ${escapeHtml(tag)} · ${escapeHtml(r.stage || "elem_56")} (${escapeHtml(r.dayRange || "1~36")}강)
-            <span class="badge" style="margin-left:6px;">${hasDetail ? "전체 해설" : "요약 기록"}</span>
-          </div>
+          <div><strong>${r.score} / ${r.total}점</strong> · ${escapeHtml(tag)} · ${escapeHtml(r.stage || "elem_56")} (${escapeHtml(r.dayRange || "1~36")}강) <span class="badge" style="margin-left:6px;">${hasDetail ? "전체 해설" : "요약 기록"}</span></div>
           <div class="sub">${dt}</div>
         </button>`;
       }).join("");
-
       box.querySelectorAll(".history-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const rec = state.records[Number(btn.dataset.recIdx)];
-          if (rec) openReviewScreen(rec);
-        });
+        btn.addEventListener("click", () => { const rec = state.records[Number(btn.dataset.recIdx)]; if (rec) openReviewScreen(rec); });
       });
     }
 
     function startQuiz() {
       state.questions = buildQuestions(20);
       state.index = 0; state.score = 0; state.wrong = [];
-      showView("quiz");
-      renderQuestion();
+      showView("quiz"); renderQuestion();
     }
 
-    function closeStopModal() { stopModal.classList.add("hidden"); }
-
     startBtn.addEventListener("click", startQuiz);
-    document.getElementById("openHistoryBtn").addEventListener("click", () => {
-      renderHistoryScreen(state.records);
-      showView("history");
-      window.VocabAutoSync?.pull();
-    });
+    document.getElementById("openHistoryBtn").addEventListener("click", () => { renderHistoryScreen(state.records); showView("history"); window.VocabAutoSync?.pull(); });
     document.getElementById("historyHomeBtn").addEventListener("click", () => showView("setup"));
     document.getElementById("reviewHomeBtn").addEventListener("click", () => showView("setup"));
-    document.getElementById("reviewListBtn").addEventListener("click", () => {
-      renderHistoryScreen(state.records);
-      showView("history");
-    });
+    document.getElementById("reviewListBtn").addEventListener("click", () => { renderHistoryScreen(state.records); showView("history"); });
     document.getElementById("deleteRecordBtn").addEventListener("click", async () => {
       const rec = state.currentReviewRecord;
-      if (!rec?.id) return;
-      if (!confirm("이 기록을 삭제할까요?")) return;
+      if (!rec?.id || !confirm("이 기록을 삭제할까요?")) return;
       await window.VocabAutoSync?.remove(rec.id);
-      renderHistoryScreen(state.records);
-      showView("history");
+      renderHistoryScreen(state.records); showView("history");
     });
-
-    document.getElementById("quitBtn").addEventListener("click", () => {
-      if (!confirm("저장하지 않고 처음 설정 화면으로 돌아갈까요?")) return;
-      showView("setup");
-    });
+    document.getElementById("quitBtn").addEventListener("click", () => { if (confirm("저장하지 않고 처음 설정 화면으로 돌아갈까요?")) showView("setup"); });
     document.getElementById("stopBtn").addEventListener("click", () => {
       const attempted = state.answered ? state.index + 1 : state.index;
-      stopSummary.textContent = attempted > 0
-        ? `지금까지 ${attempted}문제 중 ${state.score}문제를 맞혔습니다. 어떻게 종료할까요?`
-        : "아직 푼 문제가 없습니다. 저장할 기록이 없습니다.";
+      stopSummary.textContent = attempted > 0 ? `지금까지 ${attempted}문제 중 ${state.score}문제를 맞혔습니다. 어떻게 종료할까요?` : "아직 푼 문제가 없습니다. 저장할 기록이 없습니다.";
       saveAndStopBtn.disabled = attempted === 0;
       stopModal.classList.remove("hidden");
     });
     saveAndStopBtn.addEventListener("click", async () => {
-      closeStopModal();
+      stopModal.classList.add("hidden");
       const attempted = state.answered ? state.index + 1 : state.index;
       if (attempted > 0) await finishQuiz(true);
     });
-    document.getElementById("discardAndStopBtn").addEventListener("click", () => {
-      closeStopModal();
-      showView("setup");
-    });
-    document.getElementById("cancelStopBtn").addEventListener("click", closeStopModal);
-    stopModal.addEventListener("click", (e) => { if (e.target === stopModal) closeStopModal(); });
+    document.getElementById("discardAndStopBtn").addEventListener("click", () => { stopModal.classList.add("hidden"); showView("setup"); });
+    document.getElementById("cancelStopBtn").addEventListener("click", () => stopModal.classList.add("hidden"));
+    stopModal.addEventListener("click", (e) => { if (e.target === stopModal) stopModal.classList.add("hidden"); });
 
     document.getElementById("copyReadonlyBtn").addEventListener("click", async () => {
-      const url = new URL(location.href);
-      url.searchParams.set("readonly", "1");
+      const url = new URL(location.href); url.searchParams.set("readonly", "1");
       try { await navigator.clipboard.writeText(url.toString()); alert("보기 전용 링크를 복사했습니다."); }
       catch { prompt("아래 링크를 복사하세요:", url.toString()); }
     });
@@ -892,14 +841,13 @@
     window.addEventListener("vocab:results-updated", (e) => {
       state.records = e.detail.results || [];
       document.getElementById("openHistoryBtn").textContent = `최근 기록 (${state.records.length})`;
-      document.getElementById("syncBadge").textContent =
-        e.detail.readOnly ? "자동 공유 · 보기 전용" : "자동 공유 활성";
+      document.getElementById("syncBadge").textContent = e.detail.readOnly ? "자동 공유 · 보기 전용" : "자동 공유 활성";
       if (!views.history.classList.contains("hidden")) renderHistoryScreen(state.records);
     });
     document.getElementById("refreshSyncBtn").addEventListener("click", () => window.VocabAutoSync?.pull());
 
     renderMascotsSafe();
-    loadRemoteWords();
+    loadRemoteData();
   </script>
 
   <script type="module">

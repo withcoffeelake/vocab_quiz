@@ -1,0 +1,354 @@
+{
+  "spread": [
+    {
+      "id": "spread_1",
+      "text": "The rumor quickly _____ across the entire school after lunch.",
+      "answer": "spread",
+      "ko": "점심시간 이후 그 소문이 학교 전체로 빠르게 퍼졌다."
+    },
+    {
+      "id": "spread_2",
+      "text": "Please _____ the butter evenly on the warm toast.",
+      "answer": "spread",
+      "ko": "따뜻한 토스트에 버터를 고르게 펴 발라 주세요."
+    },
+    {
+      "id": "spread_3",
+      "text": "We decided to _____ a large blanket on the grass for our picnic.",
+      "answer": "spread",
+      "ko": "우리는 소풍을 위해 잔디 위에 큰 돗자리를 펴기로 했다."
+    },
+    {
+      "id": "spread_4",
+      "text": "Washing your hands often helps prevent germs from starting to _____.",
+      "answer": "spread",
+      "ko": "손을 자주 씻으면 세균이 퍼지는 것을 막는 데 도움이 된다."
+    },
+    {
+      "id": "spread_5",
+      "text": "The eagle began to _____ its wide wings before flying into the sky.",
+      "answer": "spread",
+      "ko": "독수리는 하늘로 날아오르기 전에 넓은 날개를 펴기 시작했다."
+    }
+  ],
+  "fascinate": [
+    {
+      "id": "fascinate_1",
+      "text": "The magic tricks will surely _____ all the children at the party.",
+      "answer": "fascinate",
+      "ko": "그 마술들은 파티에 온 모든 아이들을 분명 매혹시킬 것이다."
+    },
+    {
+      "id": "fascinate_2",
+      "text": "Stories about deep space always _____ young students who love science.",
+      "answer": "fascinate",
+      "ko": "깊은 우주에 대한 이야기는 과학을 좋아하는 어린 학생들을 항상 매료시킨다."
+    },
+    {
+      "id": "fascinate_3",
+      "text": "The colorful fish in the giant aquarium never fail to _____ visitors.",
+      "answer": "fascinate",
+      "ko": "거대한 수족관의 알록달록한 물고기들은 언제나 방문객들의 넋을 빼앗는다."
+    },
+    {
+      "id": "fascinate_4",
+      "text": "Old mysteries from ancient Egypt continue to _____ historians around the world.",
+      "answer": "fascinate",
+      "ko": "고대 이집트의 오래된 미스터리는 전 세계 역사가들을 계속 매혹한다."
+    },
+    {
+      "id": "fascinate_5",
+      "text": "Her amazing piano performance seemed to _____ everyone in the concert hall.",
+      "answer": "fascinate",
+      "ko": "그녀의 놀라운 피아노 연주는 콘서트홀의 모든 사람을 사로잡은 듯했다."
+    }
+  ],
+  "jealous": [
+    {
+      "id": "jealous_1",
+      "text": "He felt a little _____ when his best friend won the first prize.",
+      "answer": "jealous",
+      "ko": "그는 단짝 친구가 1등을 했을 때 조금 질투가 났다."
+    },
+    {
+      "id": "jealous_2",
+      "text": "My younger sister was _____ of my brand-new bicycle.",
+      "answer": "jealous",
+      "ko": "여동생은 내 새 자전거를 부러워하며 질투했다."
+    },
+    {
+      "id": "jealous_3",
+      "text": "Try not to be _____ of others; be proud of your own progress.",
+      "answer": "jealous",
+      "ko": "다른 사람을 질투하지 말고, 너 자신의 발전을 자랑스러워해라."
+    },
+    {
+      "id": "jealous_4",
+      "text": "The puppy became _____ whenever we petted the neighbor's cat.",
+      "answer": "jealous",
+      "ko": "우리가 이웃집 고양이를 쓰다듬을 때마다 그 강아지는 질투심을 보였다."
+    },
+    {
+      "id": "jealous_5",
+      "text": "Instead of feeling _____, she congratulated her classmate with a big smile.",
+      "answer": "jealous",
+      "ko": "질투하는 대신, 그녀는 환한 미소로 반 친구를 축하해 주었다."
+    }
+  ],
+  "task": [
+    {
+      "id": "task_1",
+      "text": "Cleaning the whole classroom before noon was a difficult _____.",
+      "answer": "task",
+      "ko": "정오 전에 교실 전체를 청소하는 것은 어려운 과제였다."
+    },
+    {
+      "id": "task_2",
+      "text": "Our teacher gave each group a special _____ to finish by Friday.",
+      "answer": "task",
+      "ko": "선생님은 각 모둠에 금요일까지 끝낼 특별한 임무를 주셨다."
+    },
+    {
+      "id": "task_3",
+      "text": "Folding the laundry is a simple daily _____ that helps my parents.",
+      "answer": "task",
+      "ko": "빨래를 개는 것은 부모님을 도와드리는 간단한 일상 할 일이다."
+    },
+    {
+      "id": "task_4",
+      "text": "Finishing the science poster on time was my main _____ this weekend.",
+      "answer": "task",
+      "ko": "과학 포스터를 제시간에 완성하는 것이 이번 주말 나의 주된 과제였다."
+    },
+    {
+      "id": "task_5",
+      "text": "Even a big _____ becomes easy if you break it into small steps.",
+      "answer": "task",
+      "ko": "아무리 큰 일이라도 작은 단계로 나누면 쉬워진다."
+    }
+  ],
+  "ashamed": [
+    {
+      "id": "ashamed_1",
+      "text": "He felt deeply _____ after lying to his parents about the broken vase.",
+      "answer": "ashamed",
+      "ko": "그는 깨진 꽃병에 대해 부모님께 거짓말을 한 뒤 깊이 부끄러웠다."
+    },
+    {
+      "id": "ashamed_2",
+      "text": "You should never be _____ of asking questions when you do not understand.",
+      "answer": "ashamed",
+      "ko": "이해가 안 될 때 질문하는 것을 결코 부끄러워해서는 안 된다."
+    },
+    {
+      "id": "ashamed_3",
+      "text": "She was _____ of her rude words and quickly apologized to her friend.",
+      "answer": "ashamed",
+      "ko": "그녀는 자신의 무례한 말이 부끄러워 곧바로 친구에게 사과했다."
+    },
+    {
+      "id": "ashamed_4",
+      "text": "Tom felt _____ because he forgot to prepare for the team presentation.",
+      "answer": "ashamed",
+      "ko": "톰은 팀 발표 준비를 깜빡해서 부끄러움을 느꼈다."
+    },
+    {
+      "id": "ashamed_5",
+      "text": "There is no reason to feel _____ about making an honest mistake.",
+      "answer": "ashamed",
+      "ko": "솔직한 실수를 한 것에 대해 부끄러워할 이유는 없다."
+    }
+  ],
+  "neither": [
+    {
+      "id": "neither_1",
+      "text": "_____ of the two movies was interesting enough to watch until the end.",
+      "answer": "neither",
+      "ko": "두 영화 중 어느 것도 끝까지 볼 만큼 재미있지 않았다."
+    },
+    {
+      "id": "neither_2",
+      "text": "I checked both pockets, but _____ one had my bus card.",
+      "answer": "neither",
+      "ko": "양쪽 주머니를 다 확인했지만 어느 쪽에도 버스 카드가 없었다."
+    },
+    {
+      "id": "neither_3",
+      "text": "_____ Minho nor Jiwoo remembered to bring an umbrella today.",
+      "answer": "neither",
+      "ko": "민호도 지우도 오늘 우산을 챙기는 것을 기억하지 못했다."
+    },
+    {
+      "id": "neither_4",
+      "text": "She offered me tea or coffee, but I wanted _____ of them.",
+      "answer": "neither",
+      "ko": "그녀가 차와 커피를 권했지만 나는 둘 다 원하지 않았다."
+    },
+    {
+      "id": "neither_5",
+      "text": "We tried two different keys, yet _____ could open the old locker.",
+      "answer": "neither",
+      "ko": "우리는 서로 다른 두 열쇠를 시도했지만 어느 것도 낡은 사물함을 열 수 없었다."
+    }
+  ],
+  "calm": [
+    {
+      "id": "calm_1",
+      "text": "Please stay _____ and walk slowly to the exit during the fire drill.",
+      "answer": "calm",
+      "ko": "소방 훈련 중에는 침착함을 유지하고 비상구로 천천히 걸어가세요."
+    },
+    {
+      "id": "calm_2",
+      "text": "The surface of the mountain lake was completely _____ in the early morning.",
+      "answer": "calm",
+      "ko": "이른 아침 산속 호수의 수면은 완전히 잔잔했다."
+    },
+    {
+      "id": "calm_3",
+      "text": "Taking three deep breaths helped her feel _____ before the speech.",
+      "answer": "calm",
+      "ko": "심호흡을 세 번 하자 발표 전에 그녀의 마음이 차분해졌다."
+    },
+    {
+      "id": "calm_4",
+      "text": "After the heavy storm passed, the sea became _____ again.",
+      "answer": "calm",
+      "ko": "거센 폭풍이 지나간 뒤 바다는 다시 평온해졌다."
+    },
+    {
+      "id": "calm_5",
+      "text": "His _____ voice made the scared puppy stop barking right away.",
+      "answer": "calm",
+      "ko": "그의 차분한 목소리 덕분에 겁먹은 강아지가 곧장 짖기를 멈췄다."
+    }
+  ],
+  "tune": [
+    {
+      "id": "tune_1",
+      "text": "She hummed a cheerful _____ while walking home from school.",
+      "answer": "tune",
+      "ko": "그녀는 하교하는 길에 경쾌한 곡조를 흥얼거렸다."
+    },
+    {
+      "id": "tune_2",
+      "text": "The musician spent five minutes trying to _____ his acoustic guitar.",
+      "answer": "tune",
+      "ko": "그 음악가는 어쿠스틱 기타를 조율하는 데 5분을 썼다."
+    },
+    {
+      "id": "tune_3",
+      "text": "I can remember the _____ of that song, but I forgot the lyrics.",
+      "answer": "tune",
+      "ko": "그 노래의 멜로디는 기억나는데 가사가 생각나지 않는다."
+    },
+    {
+      "id": "tune_4",
+      "text": "A piano technician came to our house to _____ the old piano.",
+      "answer": "tune",
+      "ko": "피아노 조율사가 오래된 피아노를 조율하러 우리 집에 오셨다."
+    },
+    {
+      "id": "tune_5",
+      "text": "Everyone clapped along to the catchy _____ played by the school band.",
+      "answer": "tune",
+      "ko": "모두가 학교 밴드가 연주하는 귀에 익은 선율에 맞춰 박수를 쳤다."
+    }
+  ],
+  "contain": [
+    {
+      "id": "contain_1",
+      "text": "Fresh oranges _____ a lot of vitamin C, which is good for your health.",
+      "answer": "contain",
+      "ko": "신선한 오렌지에는 건강에 좋은 비타민 C가 많이 들어 있다."
+    },
+    {
+      "id": "contain_2",
+      "text": "Does this cereal box _____ any peanuts or other nuts?",
+      "answer": "contain",
+      "ko": "이 시리얼 상자에는 땅콩이나 다른 견과류가 들어 있나요?"
+    },
+    {
+      "id": "contain_3",
+      "text": "The wooden treasure chest may _____ old coins from hundreds of years ago.",
+      "answer": "contain",
+      "ko": "그 나무 보물 상자에는 수백 년 전의 오래된 동전들이 들어 있을지도 모른다."
+    },
+    {
+      "id": "contain_4",
+      "text": "These plastic bottles _____ exactly one liter of clean drinking water.",
+      "answer": "contain",
+      "ko": "이 플라스틱 병들은 깨끗한 식수를 정확히 1리터 담고 있다."
+    },
+    {
+      "id": "contain_5",
+      "text": "Her notebook pages _____ careful drawings of every flower in the park.",
+      "answer": "contain",
+      "ko": "그녀의 공책 페이지에는 공원에 있는 모든 꽃의 정성스러운 그림이 담겨 있다."
+    }
+  ],
+  "apart": [
+    {
+      "id": "apart_1",
+      "text": "The two houses stand about twenty meters _____ on the quiet street.",
+      "answer": "apart",
+      "ko": "그 두 집은 조용한 거리에서 약 20미터 떨어져 있다."
+    },
+    {
+      "id": "apart_2",
+      "text": "Even though they live far _____ now, they still call each other every week.",
+      "answer": "apart",
+      "ko": "지금은 멀리 떨어져 살지만 그들은 여전히 매주 서로 전화한다."
+    },
+    {
+      "id": "apart_3",
+      "text": "My little brother loves to take old toy robots _____ to see how they work.",
+      "answer": "apart",
+      "ko": "남동생은 오래된 장난감 로봇이 어떻게 작동하는지 보려고 분해하는 것을 좋아한다."
+    },
+    {
+      "id": "apart_4",
+      "text": "The identical twins look so similar that it is hard to tell them _____.",
+      "answer": "apart",
+      "ko": "일란성 쌍둥이는 너무 닮아서 서로 구별하기가 어렵다."
+    },
+    {
+      "id": "apart_5",
+      "text": "Please keep your desks slightly _____ during the math test.",
+      "answer": "apart",
+      "ko": "수학 시험 동안 책상을 서로 조금 띄워 놓아 주세요."
+    }
+  ],
+  "author": [
+    {
+      "id": "author_1",
+      "text": "Who is the _____ of your favorite fantasy novel?",
+      "answer": "author",
+      "ko": "네가 가장 좋아하는 판타지 소설의 작가는 누구니?"
+    },
+    {
+      "id": "author_2",
+      "text": "The famous _____ visited our school library to sign books for students.",
+      "answer": "author",
+      "ko": "그 유명한 작가가 학생들에게 사인을 해 주러 우리 학교 도서관에 방문했다."
+    },
+    {
+      "id": "author_3",
+      "text": "Every good _____ revises a story several times before publishing it.",
+      "answer": "author",
+      "ko": "훌륭한 작가는 모두 책을 출판하기 전에 이야기를 여러 번 고쳐 쓴다."
+    },
+    {
+      "id": "author_4",
+      "text": "I wrote a thank-you letter to the _____ who created this inspiring picture book.",
+      "answer": "author",
+      "ko": "나는 이 감동적인 그림책을 만든 작가에게 감사 편지를 썼다."
+    },
+    {
+      "id": "author_5",
+      "text": "At the end of the talk, the _____ answered questions about her next book.",
+      "answer": "author",
+      "ko": "강연이 끝날 무렵 작가는 다음 책에 대한 질문에 답했다."
+    }
+  ]
+}
